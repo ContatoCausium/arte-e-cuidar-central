@@ -14,6 +14,8 @@ import { useToast } from '../registry/useToast';
 import { DeviceDrawer } from './DeviceDrawer';
 import { DeviceForm } from './DeviceForm';
 import { DeviceFeed } from './DeviceFeed';
+import { EdgeAgentDialog } from './EdgeAgentDialog';
+import { LIVE } from '../../lib/supabase';
 import { HealthState, HourStrip } from './health';
 
 type Filter = 'all' | Health | 'maintenance';
@@ -29,6 +31,7 @@ export function CamerasPage() {
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [agent, setAgent] = useState(false);
   const [view, setView] = useState<'mosaic' | 'list'>('mosaic');
   /** Arquivo para o notebook da unidade: endereços sem senha; a senha é pedida lá, pelo nome da credencial. */
   const exportEdge = () => {
@@ -75,6 +78,7 @@ export function CamerasPage() {
             {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
           <Link to="/teste-imagem" className="btn btn--quiet">Testar imagem</Link>
+          {LIVE && canEdit(user, 'cameras') && <button className="btn btn--quiet" onClick={() => setAgent(true)}>Agente da unidade</button>}
           {canEdit(user, 'cameras') && <button className="btn btn--secondary" onClick={exportEdge}><DownloadSimple size={16} aria-hidden="true" />Configuração do edge</button>}
           {canEdit(user, 'cameras') && <button className="btn btn--primary" onClick={() => setCreating(true)}><Plus size={16} weight="bold" aria-hidden="true" />Nova câmera</button>}
         </div>
@@ -166,6 +170,7 @@ export function CamerasPage() {
 
       {selected && <DeviceDrawer device={selected} onClose={() => setOpen(null)} onSaved={show} />}
       {creating && <DeviceForm onClose={() => setCreating(false)} onSaved={(m, id) => { setCreating(false); show(m); setOpen(id); }} />}
+      {agent && <EdgeAgentDialog units={units} onClose={() => setAgent(false)} />}
       {toast}
     </div>
   );

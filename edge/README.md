@@ -21,7 +21,7 @@ pip install -e .
 1. Na tela **Câmeras** do app, cadastre as câmeras e clique **Configuração do edge**. Copie o `cameras.json` para esta pasta.
 2. `aec-edge credencial gravador_unidade` — digita usuário e senha do gravador (o nome é o que foi cadastrado no app).
 3. `aec-edge testar` — abre cada câmera e salva um quadro em `teste/`.
-4. `aec-edge token` — cola o endereço da Central e o token do agente (gerado no app, aparece uma vez).
+4. `aec-edge token` — cola o endereço da Central e a chave do agente. O endereço da demonstração é `https://svcopboxkcpywshvlnyb.supabase.co/functions/v1/edge-ingest`; a chave sai em Câmeras → “Agente da unidade” e aparece uma única vez.
 5. `aec-edge rodar` — começa a monitorar.
 
 Para testar só a detecção numa foto: `aec-edge foto imagem.jpg`.

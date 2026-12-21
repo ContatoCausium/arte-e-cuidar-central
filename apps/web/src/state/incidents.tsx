@@ -3,6 +3,10 @@ import { applyAction, TransitionError } from '../domain/incidentMachine';
 import { CURRENT_OPERATOR } from '../domain/seed';
 import { initialIncidents, rng, synthIncident } from '../domain/simulator';
 import type { ActionKind, EventType, Incident } from '../domain/types';
+import { LIVE, db } from '../lib/supabase';
+import { toIncident, type EventRow, type IncidentRow } from '../live/mappers';
+import { useAuth } from './auth';
+import { useRegistry } from './registry';
 
 type State = { incidents: Incident[]; lastSync: number };
 type Msg =
@@ -45,6 +49,10 @@ export interface Handover { at: number; from: string; to: string; note: string; 
 const IncidentsContext = createContext<Ctx | null>(null);
 
 export function IncidentsProvider({ children }: { children: ReactNode }) {
+  return LIVE ? <LiveIncidentsProvider>{children}</LiveIncidentsProvider> : <LabIncidentsProvider>{children}</LabIncidentsProvider>;
+}
+
+function LabIncidentsProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, () => {
     const now = Date.now();
     return { incidents: initialIncidents(now), lastSync: now };
@@ -133,6 +141,98 @@ export function IncidentsProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({ incidents: state.incidents, lastSync: state.lastSync, now, operator: CURRENT_OPERATOR, simulationOn, setSimulationOn, act, markSeen, injectEvent, online, setOnline, backfilled, handovers, handover }),
     [state, now, simulationOn, act, markSeen, injectEvent, online, setOnline, backfilled, handovers, handover],
+  );
+  return <IncidentsContext.Provider value={value}>{children}</IncidentsContext.Provider>;
+}
+
+/**
+ * Central no modo real: fila do banco com tempo real. Toda mudança de estado passa por act_on_incident,
+ * que confere permissão e versão e grava a linha do tempo na mesma transação.
+ */
+function LiveIncidentsProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const { envs } = useRegistry();
+  const [rows, setRows] = useState<IncidentRow[]>([]);
+  const [events, setEvents] = useState<EventRow[]>([]);
+  const [seen, setSeen] = useState<Set<string>>(() => new Set());
+  const [now, setNow] = useState(() => Date.now());
+  const [lastSync, setLastSync] = useState(() => Date.now());
+  const [online, setOnlineState] = useState(true);
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const load = useCallback(async () => {
+    const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+    const inc = await db().from('incidents').select('*').gte('detected_at', since).order('detected_at', { ascending: false }).limit(300);
+    const list = (inc.data ?? []) as IncidentRow[];
+    const ev = list.length ? await db().from('incident_events').select('*').in('incident_id', list.map((i) => i.id)).order('at') : { data: [] };
+    setRows(list);
+    setEvents((ev.data ?? []) as EventRow[]);
+    setLastSync(Date.now());
+  }, []);
+
+  useEffect(() => {
+    if (!user) { setRows([]); setEvents([]); return; }
+    void load();
+    const ch = db().channel('central')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'incidents' }, (p) => {
+        const r = p.new as IncidentRow;
+        if (!r?.id) return;
+        setRows((cur) => (cur.some((x) => x.id === r.id) ? cur.map((x) => (x.id === r.id ? r : x)) : [r, ...cur]));
+        setLastSync(Date.now());
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'incident_events' }, (p) => {
+        const e = p.new as EventRow;
+        setEvents((cur) => (cur.some((x) => x.id === e.id) ? cur : [...cur, e]));
+      })
+      .subscribe((status) => {
+        const ok = status === 'SUBSCRIBED';
+        setOnlineState(ok);
+        // Ao reconectar, busca de novo tudo o que pode ter chegado durante a queda.
+        if (ok) void load();
+      });
+    return () => { void db().removeChannel(ch); };
+  }, [user, load]);
+
+  const me = useMemo(() => ({ id: user?.id ?? '', name: user?.name ?? 'Você' }), [user]);
+  const incidents = useMemo(() => {
+    const byInc = new Map<string, EventRow[]>();
+    for (const e of events) byInc.set(e.incident_id, [...(byInc.get(e.incident_id) ?? []), e]);
+    return rows.map((r) => toIncident(r, byInc.get(r.id) ?? [], me, seen.has(r.id) || r.status !== 'open'));
+  }, [rows, events, me, seen]);
+
+  const act = useCallback<Ctx['act']>((id, action, note) => {
+    const inc = rowsRef.current.find((i) => i.id === id);
+    if (!inc) return { ok: false, error: 'Incidente não encontrado.' };
+    if (action === 'reassign') return { ok: false, error: 'No ambiente real, a troca de responsável ainda não está disponível.' };
+    if ((action === 'note' || action === 'escalate' || action === 'call') && !note?.trim()) return { ok: false, error: 'Escreva a nota antes de registrar.' };
+    void db().rpc('act_on_incident', { p_id: id, p_action: action, p_expected_version: inc.version, p_note: note ?? null }).then(({ data, error }) => {
+      if (error) { console.error(error.message); void load(); return; }
+      if (data) setRows((cur) => cur.map((x) => (x.id === id ? (data as IncidentRow) : x)));
+    });
+    return { ok: true };
+  }, [load]);
+
+  const markSeen = useCallback((id: string) => setSeen((s) => (s.has(id) ? s : new Set(s).add(id))), []);
+
+  // "Gerar" na Central cria um alerta de teste, sempre marcado como simulado, num ambiente que não é banheiro.
+  const injectEvent = useCallback((type: EventType = 'fall') => {
+    const env = envs.find((e) => e.kind !== 'banheiro' && e.status === 'ativo' && (e.kind === 'quarto' || !['fall', 'bed_exit', 'bed_stand'].includes(type)))
+      ?? envs.find((e) => e.kind !== 'banheiro');
+    if (!env) return;
+    void db().rpc('create_test_incident', { p_environment: env.id, p_type: type }).then(({ error }) => { if (error) console.error(error.message); });
+  }, [envs]);
+
+  const noop = useCallback(() => {}, []);
+  const handover = useCallback<Ctx['handover']>(() => ({ ok: false, error: 'No ambiente real, a passagem de turno ainda não está disponível.' }), []);
+  const value = useMemo(
+    () => ({ incidents, lastSync, now, operator: me.name, simulationOn: false, setSimulationOn: noop, act, markSeen, injectEvent, online, setOnline: noop, backfilled: 0, handovers: [], handover }),
+    [incidents, lastSync, now, me.name, noop, act, markSeen, injectEvent, online, handover],
   );
   return <IncidentsContext.Provider value={value}>{children}</IncidentsContext.Provider>;
 }

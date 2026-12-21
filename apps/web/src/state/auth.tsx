@@ -1,6 +1,8 @@
-import { createContext, useCallback, useContext, useMemo, useReducer, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState } from 'react';
 import type { User } from '../domain/access';
-import { applyUsers, seedUsers, type UsersAction } from '../domain/users';
+import { applyUsers, seedUsers, UsersError, type UsersAction } from '../domain/users';
+import { LIVE, db } from '../lib/supabase';
+import { toUser, type MembershipRow } from '../live/mappers';
 
 /**
  * Sessão e pessoas do laboratório. Mesma forma da futura sessão do Supabase Auth:
@@ -15,6 +17,12 @@ type Dist<T> = T extends unknown ? Omit<T, 'by' | 'at'> : never;
 export type UsersCommand = Dist<UsersAction>;
 
 interface AuthValue {
+  /** Modo real (Supabase) ou laboratório. */
+  live: boolean;
+  /** false enquanto a sessão salva ainda está sendo conferida. */
+  ready: boolean;
+  /** Organização de quem está logado (modo real). */
+  orgId: string | null;
   user: User | null;
   users: User[];
   signIn: (email: string, password: string) => Promise<{ ok: true; user: User } | { ok: false; error: string }>;
@@ -36,7 +44,11 @@ const writeSession = (id: string | null) => {
   } catch { /* navegação privada: sessão só em memória */ }
 };
 
-export function AuthProvider({ children, initialUserId, initialUsers }: { children: React.ReactNode; initialUserId?: string | null; initialUsers?: User[] }) {
+export function AuthProvider(props: { children: React.ReactNode; initialUserId?: string | null; initialUsers?: User[] }) {
+  return LIVE ? <LiveAuthProvider>{props.children}</LiveAuthProvider> : <LabAuthProvider {...props} />;
+}
+
+function LabAuthProvider({ children, initialUserId, initialUsers }: { children: React.ReactNode; initialUserId?: string | null; initialUsers?: User[] }) {
   const [users, dispatch] = useReducer(applyUsers, undefined, () => initialUsers ?? seedUsers());
   const [sessionId, setSessionId] = useState<string | null>(() => (initialUserId !== undefined ? initialUserId : readSession()));
   const user = users.find((u) => u.id === sessionId && u.status === 'ativo') ?? null;
@@ -66,7 +78,60 @@ export function AuthProvider({ children, initialUserId, initialUsers }: { childr
     dispatch(action);
   }, [users, user]);
 
-  const value = useMemo(() => ({ user, users, signIn, signInAs, signOut, manage }), [user, users, signIn, signInAs, signOut, manage]);
+  const value = useMemo(() => ({ live: false, ready: true, orgId: null, user, users, signIn, signInAs, signOut, manage }), [user, users, signIn, signInAs, signOut, manage]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+/**
+ * Sessão real do Supabase Auth. Sem cadastro público: a pessoa é criada pelo proprietário
+ * e o acesso (perfil, unidades, módulos) vem da tabela memberships, que o banco também usa no RLS.
+ */
+function LiveAuthProvider({ children }: { children: React.ReactNode }) {
+  const [ready, setReady] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [orgId, setOrgId] = useState<string | null>(null);
+  const [users, setUsers] = useState<User[]>([]);
+
+  const load = useCallback(async (uid: string | null, email: string) => {
+    if (!uid) { setUser(null); setOrgId(null); setUsers([]); setReady(true); return null; }
+    const { data } = await db().from('memberships').select('*').eq('user_id', uid).eq('status', 'ativo').limit(1).maybeSingle<MembershipRow>();
+    if (!data) { setUser(null); setOrgId(null); setReady(true); return null; }
+    const me = toUser(data, email);
+    setUser(me);
+    setOrgId(data.organization_id);
+    // Lista de pessoas: só volta o que o RLS deixa ver (a própria linha, ou todas com acesso a Usuários).
+    const all = await db().from('memberships').select('*').eq('organization_id', data.organization_id);
+    setUsers((all.data as MembershipRow[] | null)?.map((m) => toUser(m, m.user_id === uid ? email : '')) ?? [me]);
+    setReady(true);
+    return me;
+  }, []);
+
+  useEffect(() => {
+    const auth = db().auth;
+    auth.getSession().then(({ data }) => load(data.session?.user.id ?? null, data.session?.user.email ?? ''));
+    const { data: sub } = auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') { setUser(null); setOrgId(null); setUsers([]); }
+      if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') load(session?.user.id ?? null, session?.user.email ?? '');
+    });
+    return () => sub.subscription.unsubscribe();
+  }, [load]);
+
+  const signIn = useCallback<AuthValue['signIn']>(async (email, password) => {
+    const { data, error } = await db().auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    // Mesma mensagem para qualquer falha: não revela quais e-mails existem.
+    if (error || !data.user) return { ok: false, error: 'E-mail ou senha incorretos.' };
+    const me = await load(data.user.id, data.user.email ?? '');
+    if (!me) { await db().auth.signOut(); return { ok: false, error: 'Seu acesso ainda não foi liberado pelo proprietário da rede.' }; }
+    return { ok: true, user: me };
+  }, [load]);
+
+  const signOut = useCallback(() => { void db().auth.signOut(); setUser(null); }, []);
+  const signInAs = useCallback(() => null, []);
+  const manage = useCallback(() => {
+    throw new UsersError('form', 'No ambiente real, convites e acessos ainda são feitos pelo suporte técnico.');
+  }, []);
+
+  const value = useMemo(() => ({ live: true, ready, orgId, user, users, signIn, signInAs, signOut, manage }), [ready, orgId, user, users, signIn, signInAs, signOut, manage]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

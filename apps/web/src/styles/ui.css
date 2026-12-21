@@ -143,3 +143,5 @@ select.input { appearance: none; padding-right: 28px; background-image: url("dat
 .nav__i--on { display: none; }
 .nav[aria-current="page"] .nav__i--on { display: inline-block; }
 .nav[aria-current="page"] .nav__i--off { display: none; }
+.labbar--live { background: #e6f1ee; color: #0b2b24; border-bottom-color: #c6ddd6; }
+.boot { display: grid; place-items: center; min-height: 100vh; color: var(--ink-3, #6b6b66); font: 500 14px/1.4 var(--font-sans); }

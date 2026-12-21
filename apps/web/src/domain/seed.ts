@@ -22,8 +22,16 @@ export const ROOMS: Room[] = [
   { id: 'r-uo-cv', unitId: 'u-oeste', name: 'Sala de convivência', kind: 'convivencia', cameraCode: 'cam_uo_cv1', authorizedResidents: [], unitPhone: phone(44) },
 ];
 
-export const unitById = (id: string) => UNITS.find((u) => u.id === id)!;
-export const roomById = (id: string) => ROOMS.find((r) => r.id === id)!;
+const unknownUnit = (id: string): Unit => ({ id, name: 'Unidade', code: '—' });
+const unknownRoom = (id: string): Room => ({ id, unitId: '', name: 'Ambiente não identificado', kind: 'quarto', cameraCode: '—', authorizedResidents: [], unitPhone: '' });
+export const unitById = (id: string) => UNITS.find((u) => u.id === id) ?? unknownUnit(id);
+export const roomById = (id: string) => ROOMS.find((r) => r.id === id) ?? unknownRoom(id);
+
+/** Modo real: troca o catálogo sintético pelas unidades e ambientes do banco (mesmas listas, preenchidas no lugar). */
+export function replaceCatalog(units: Unit[], rooms: Room[]) {
+  UNITS.splice(0, UNITS.length, ...units);
+  ROOMS.splice(0, ROOMS.length, ...rooms);
+}
 
 export const OPERATORS = ['Marina S.', 'Carlos T.', 'Você'];
 export const CURRENT_OPERATOR = 'Você';

@@ -50,7 +50,7 @@ export interface Incident {
   seen: boolean;
   score: number | null;
   model: string;
-  simulated: true;
+  simulated: boolean;
   version: number;
   timeline: TimelineEntry[];
 }

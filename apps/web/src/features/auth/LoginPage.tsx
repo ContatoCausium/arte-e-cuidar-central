@@ -7,7 +7,7 @@ import { ROLE_LABEL, homePath, type User } from '../../domain/access';
 import { useAuth } from '../../state/auth';
 
 export function LoginPage() {
-  const { user, users, signIn, signInAs } = useAuth();
+  const { user, users, signIn, signInAs, live } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
@@ -24,10 +24,10 @@ export function LoginPage() {
       <main className="auth__main" id="main">
         <div className="auth__col">
           <img className="auth__logo" src={logo} alt="Arte & Cuidar" width={176} height={47} />
-          {mode === 'signin' && <SignInForm onSignIn={signIn} onDone={enter} onForgot={() => setMode('reset')} />}
+          {mode === 'signin' && <SignInForm onSignIn={signIn} onDone={enter} onForgot={live ? undefined : () => setMode('reset')} />}
           {mode !== 'signin' && <ResetForm sent={mode === 'reset-sent'} onSent={() => setMode('reset-sent')} onBack={() => setMode('signin')} />}
 
-          {mode === 'signin' && (
+          {mode === 'signin' && !live && (
             <section className="auth__demo" aria-labelledby="demo-title">
               <div className="auth__demo-head">
                 <h2 id="demo-title" className="section-title">Entrar como, no laboratório</h2>
@@ -62,7 +62,8 @@ export function LoginPage() {
 function SignInForm({ onSignIn, onDone, onForgot }: {
   onSignIn: ReturnType<typeof useAuth>['signIn'];
   onDone: (user: User) => void;
-  onForgot: () => void;
+  /** Ausente no ambiente real: a senha é redefinida pelo proprietário. */
+  onForgot?: () => void;
 }) {
   const id = useId();
   const [email, setEmail] = useState('');
@@ -114,7 +115,9 @@ function SignInForm({ onSignIn, onDone, onForgot }: {
       <div className="field">
         <div className="field__row">
           <label htmlFor={`${id}-p`}>Senha</label>
-          <button type="button" className="link" onClick={onForgot}>Esqueci a senha</button>
+          {onForgot
+            ? <button type="button" className="link" onClick={onForgot}>Esqueci a senha</button>
+            : <span className="small">Esqueceu? Fale com o proprietário.</span>}
         </div>
         <div className="input-wrap">
           <input

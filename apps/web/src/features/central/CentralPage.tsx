@@ -4,8 +4,9 @@ import { Severity } from '../../components/Badges';
 import { EVENT_HINT, EVENT_LABEL, SEVERITY_LABEL, SEVERITY_RANK, STATUS_LABEL, TECHNICAL_EVENTS } from '../../domain/catalog';
 import { ACTION_LABEL, ACTION_ORDER, IRREVERSIBLE, canApply, isFinal } from '../../domain/incidentMachine';
 import { UNITS, roomById, unitById } from '../../domain/seed';
+import { LIVE } from '../../lib/supabase';
 import type { ActionKind, EventType, Incident, Severity as Sev } from '../../domain/types';
-import { fmtClock, fmtScore, fmtTime, fmtWait } from '../../lib/format';
+import { fmtClock, fmtScore, fmtTime, fmtWait, shortId } from '../../lib/format';
 import { useSettings } from '../../state/settings';
 import { useIncidents } from '../../state/incidents';
 import { CameraView, type SceneEvent } from '../../components/CameraView';
@@ -237,7 +238,7 @@ export function CentralPage() {
           {selected && <Context inc={selected} />}
           <div className="context__lab">
             <p className="small">
-              Simulador {simulationOn ? 'ligado: um evento sintético a cada 40–75 s.' : 'pausado.'}
+              {LIVE ? 'Alerta de teste: entra na fila marcado como teste, para treinar sem câmera.' : `Simulador ${simulationOn ? 'ligado: um evento sintético a cada 40–75 s.' : 'pausado.'}`}
             </p>
             <div className="context__lab-row">
               <label className="sr-only" htmlFor="sim-type">Tipo de evento simulado</label>
@@ -245,14 +246,14 @@ export function CentralPage() {
                 {(Object.keys(EVENT_LABEL) as EventType[]).map((t) => <option key={t} value={t}>{EVENT_LABEL[t]}</option>)}
               </select>
               <button className="link" onClick={() => injectEvent(simType)}>Gerar</button>
-              <button className="link" onClick={() => setSimulationOn(!simulationOn)}>{simulationOn ? 'Pausar' : 'Retomar'}</button>
+              {!LIVE && <button className="link" onClick={() => setSimulationOn(!simulationOn)}>{simulationOn ? 'Pausar' : 'Retomar'}</button>}
             </div>
-            <div className="context__lab-row">
+            {!LIVE && <div className="context__lab-row">
               <button className="link" onClick={() => {
                 if (online) { setOfflineSince(Date.now()); setOnline(false); setShowBackfill(false); }
                 else { setOnline(true); setShowBackfill(true); }
               }}>{online ? 'Simular queda de conexão' : 'Reconectar'}</button>
-            </div>
+            </div>}
           </div>
         </aside>
       </div>
@@ -348,7 +349,7 @@ function Case({ inc, now, me, onRun, noteRef, onReassign }: {
         <Severity level={inc.severity} />
         <span className="case__dot" aria-hidden="true">·</span>
         <span>{STATUS_LABEL[inc.status]}{inc.assignee ? ` · ${inc.assignee === me ? 'com você' : inc.assignee}` : ''}</span>
-        <span className="id case__id">{inc.id}</span>
+        <span className="id case__id">{shortId(inc.id)}</span>
       </div>
       <h2 className="case__title">{EVENT_LABEL[inc.type]}</h2>
       <p className="case__hint">{EVENT_HINT[inc.type]}</p>
@@ -361,7 +362,7 @@ function Case({ inc, now, me, onRun, noteRef, onReassign }: {
           ? <CameraView code={room.cameraCode} kind={room.kind} state={inc.type === 'gateway_offline' || inc.type === 'service_degraded' ? 'nosignal' : 'frozen'} at={inc.detectedAt} size="lg" label={room.name} note={TECH_NOTE[inc.type]} />
           : <CameraView code={room.cameraCode} kind={room.kind} at={inc.detectedAt} event={inc.type as SceneEvent} score={inc.score ?? undefined} size="lg" label={room.name} />}
         <figcaption>
-          <span>Quadro do momento da detecção. Imagem simulada, sem pessoas reais</span>
+          <span>{inc.simulated ? 'Quadro do momento da detecção. Imagem simulada, sem pessoas reais' : 'Ilustração do tipo de evento. O agente da unidade não envia imagens nesta demonstração'}</span>
           <span className="id">{room.cameraCode} · {fmtClock(inc.detectedAt)}</span>
         </figcaption>
       </figure>

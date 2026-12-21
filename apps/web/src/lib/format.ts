@@ -49,3 +49,6 @@ export function fmtDuration(ms: number) {
   const h = Math.floor(m / 60);
   return `${h} h${m % 60 ? ` ${m % 60} min` : ''}`;
 }
+
+/** Ids do banco são UUID; na tela mostramos só o começo, no mesmo estilo dos ids do laboratório. */
+export const shortId = (id: string) => (/^[0-9a-f]{8}-/i.test(id) ? `INC-${id.slice(0, 6).toUpperCase()}` : id);

@@ -40,15 +40,21 @@ function NoAccess() {
 
 /** Telas de parede: sem menu lateral, mas com login e o aviso de laboratório. */
 function Bare() {
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
   const location = useLocation();
+  if (!ready) return <Loading />;
   if (!user) return <Navigate to="/entrar" replace state={{ from: location.pathname + location.search }} />;
   return <div className="app"><LabBar /><Outlet /></div>;
 }
 
+function Loading() {
+  return <div className="boot" role="status" aria-live="polite">Conferindo sua sessão…</div>;
+}
+
 function Shell() {
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
   const location = useLocation();
+  if (!ready) return <Loading />;
   if (!user) return <Navigate to="/entrar" replace state={{ from: location.pathname + location.search }} />;
   return (
     <div className="app">

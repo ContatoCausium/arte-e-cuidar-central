@@ -4,7 +4,7 @@ import { EVENT_LABEL } from '../../domain/catalog';
 import { isFinal } from '../../domain/incidentMachine';
 import { OPERATORS, roomById, unitById } from '../../domain/seed';
 import type { Incident } from '../../domain/types';
-import { fmtClock } from '../../lib/format';
+import { fmtClock, shortId } from '../../lib/format';
 import type { Handover } from '../../state/incidents';
 
 function useModal(onClose: () => void) {
@@ -120,7 +120,7 @@ export function HandoverDialog({ incidents, me, last, onClose, onSave }: {
       </dl>
       {mine.length > 0 && (
         <ul className="handover__list small">
-          {mine.map((i) => <li key={i.id}><span className="id">{i.id}</span> {EVENT_LABEL[i.type]}, {roomById(i.roomId).name}</li>)}
+          {mine.map((i) => <li key={i.id}><span className="id">{shortId(i.id)}</span> {EVENT_LABEL[i.type]}, {roomById(i.roomId).name}</li>)}
         </ul>
       )}
       <p className="small muted">Os alertas com você passam para quem recebe o turno. Alertas sem responsável continuam na fila para quem estiver no posto.</p>
