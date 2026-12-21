@@ -15,11 +15,11 @@ const setup = () =>
   );
 
 describe('Central 24h', () => {
-  it('mostra a fila com o crítico primeiro e deixa claro que a evidência é ilustração', () => {
+  it('mostra a fila com o crítico primeiro e deixa claro que a imagem é simulada', () => {
     setup();
     const options = within(screen.getByRole('listbox', { name: 'Alertas' })).getAllByRole('option');
     expect(within(options[0]).getByText('Crítico')).toBeTruthy();
-    expect(screen.getByText(/Ilustração de demonstração/)).toBeTruthy();
+    expect(screen.getByText(/Imagem simulada, sem pessoas reais/)).toBeTruthy();
     expect(screen.queryByText(/ao vivo/i)).toBeNull();
   });
 
