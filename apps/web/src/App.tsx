@@ -22,6 +22,9 @@ import { RegistryProvider } from './state/registry';
 import { DevicesProvider } from './state/devices';
 import { SettingsProvider } from './state/settings';
 import { CentralPage } from './features/central/CentralPage';
+import { FallsPage } from './features/falls/FallsPage';
+import { ImpactPage } from './features/impact/ImpactPage';
+import { FallsProvider } from './state/falls';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { PlannedPage } from './features/PlannedPage';
 import { IncidentsProvider } from './state/incidents';
@@ -80,6 +83,7 @@ export default function App() {
     <SettingsProvider>
     <DevicesProvider>
     <IncidentsProvider>
+    <FallsProvider>
       <Router>
         <Routes>
           <Route path="entrar" element={<LoginPage />} />
@@ -90,6 +94,8 @@ export default function App() {
             <Route index element={<Guard mod="rede"><DashboardPage /></Guard>} />
             <Route path="central" element={<Guard mod="central"><CentralPage /></Guard>} />
             <Route path="relatorio" element={<Guard mod="rede"><MonthlyReportPage /></Guard>} />
+            <Route path="quedas" element={<Guard mod="cadastro"><FallsPage /></Guard>} />
+            <Route path="antes-e-depois" element={<Guard mod="rede"><ImpactPage /></Guard>} />
             <Route path="treino" element={<Guard mod="central"><TrainingPage /></Guard>} />
             <Route path="rondas" element={<Guard mod="rondas"><RoundsPage /></Guard>} />
             <Route path="unidades" element={<Guard mod="cadastro"><RegistryPage /></Guard>} />
@@ -107,6 +113,7 @@ export default function App() {
           </Route>
         </Routes>
       </Router>
+    </FallsProvider>
     </IncidentsProvider>
     </DevicesProvider>
     </SettingsProvider>

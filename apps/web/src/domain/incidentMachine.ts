@@ -2,7 +2,7 @@ import type { ActionKind, Incident, IncidentStatus } from './types';
 import { STATUS_LABEL } from './catalog';
 
 /** Transições permitidas. Estados finais: false_alarm e resolved. */
-const TRANSITIONS: Record<Exclude<ActionKind, 'note' | 'call' | 'reassign'>, { from: IncidentStatus[]; to: IncidentStatus }> = {
+const TRANSITIONS: Record<Exclude<ActionKind, 'note' | 'call' | 'reassign' | 'arrive'>, { from: IncidentStatus[]; to: IncidentStatus }> = {
   assign: { from: ['open'], to: 'assigned' },
   confirm: { from: ['assigned'], to: 'confirmed' },
   false_alarm: { from: ['assigned'], to: 'false_alarm' },
@@ -11,7 +11,7 @@ const TRANSITIONS: Record<Exclude<ActionKind, 'note' | 'call' | 'reassign'>, { f
   resolve: { from: ['confirmed', 'escalated'], to: 'resolved' },
 };
 
-export const ACTION_ORDER: Exclude<ActionKind, 'note'>[] = ['assign', 'confirm', 'false_alarm', 'escalate', 'resolve'];
+export const ACTION_ORDER: Exclude<ActionKind, 'note'>[] = ['assign', 'confirm', 'false_alarm', 'escalate', 'resolve', 'arrive'];
 
 export const ACTION_LABEL: Record<ActionKind, string> = {
   assign: 'Assumir',
@@ -22,6 +22,7 @@ export const ACTION_LABEL: Record<ActionKind, string> = {
   note: 'Registrar nota',
   call: 'Tentativa sem resposta',
   reassign: 'Trocar responsável',
+  arrive: 'Equipe chegou',
 };
 
 /** Ações que não podem ser desfeitas e pedem confirmação. */
@@ -43,6 +44,12 @@ export function canApply(inc: Incident, action: ActionKind, actor: string): Avai
   if (action !== 'assign' && inc.assignee !== actor) {
     return { ok: false, reason: inc.assignee ? `Assumido por ${inc.assignee}.` : 'Assuma o alerta primeiro.' };
   }
+  if (action === 'arrive') {
+    // A chegada só faz sentido depois do contato com a casa, e vale uma vez: é ela que mede o tempo.
+    if (inc.status !== 'escalated') return { ok: false, reason: 'Disponível depois de acionar a unidade.' };
+    if (inc.timeline.some((t) => t.kind === 'arrive')) return { ok: false, reason: 'A chegada da equipe já foi registrada.' };
+    return { ok: true };
+  }
   const t = TRANSITIONS[action];
   if (!t.from.includes(inc.status)) {
     const need = t.from.map((s) => STATUS_LABEL[s].toLowerCase()).join(' ou ');
@@ -60,6 +67,7 @@ const TIMELINE_TEXT: Record<ActionKind, (actor: string) => string> = {
   note: () => 'Nota registrada',
   call: () => 'Tentativa de contato com a unidade, sem resposta',
   reassign: () => 'Responsável trocado',
+  arrive: () => 'Equipe da unidade chegou ao ambiente',
 };
 
 export class TransitionError extends Error {}
@@ -86,7 +94,7 @@ export function applyAction(
     if (opts.target === inc.assignee) throw new TransitionError(`${opts.target} já é o responsável.`);
     if (!opts.note?.trim()) throw new TransitionError('Informe o motivo da troca.');
   }
-  const status = action === 'note' || action === 'call' ? inc.status : action === 'reassign' ? (inc.status === 'open' ? 'assigned' : inc.status) : TRANSITIONS[action].to;
+  const status = action === 'note' || action === 'call' || action === 'arrive' ? inc.status : action === 'reassign' ? (inc.status === 'open' ? 'assigned' : inc.status) : TRANSITIONS[action].to;
   const text = action === 'reassign' ? `Responsável trocado: ${inc.assignee ?? 'ninguém'} → ${opts.target}` : action === 'escalate' ? 'Unidade acionada: contato confirmado' : TIMELINE_TEXT[action](actor);
   return {
     ...inc,
@@ -96,4 +104,13 @@ export function applyAction(
     version: inc.version + 1,
     timeline: [...inc.timeline, { at: opts.at, kind: action, actor, text, note: opts.note?.trim() || undefined }],
   };
+}
+
+/** Marcos do atendimento, em segundos desde a detecção. Etapa sem registro fica null, nunca zero. */
+export function milestones(inc: Incident) {
+  const since = (kind: ActionKind) => {
+    const e = inc.timeline.find((t) => t.kind === kind);
+    return e ? Math.max(0, (e.at - inc.detectedAt) / 1000) : null;
+  };
+  return { assigned: since('assign'), called: since('escalate'), arrived: since('arrive') };
 }

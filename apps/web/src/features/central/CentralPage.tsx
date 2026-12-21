@@ -12,8 +12,12 @@ import { useIncidents } from '../../state/incidents';
 import { CameraView, type SceneEvent } from '../../components/CameraView';
 import { useCentralShortcuts } from './useCentralShortcuts';
 import { CallDialog, HandoverDialog, ReassignDialog } from './CentralDialogs';
+import { Replay } from '../../components/Replay';
+import { canView } from '../../domain/access';
+import { needsReview } from '../../domain/falls';
+import { hasReplay } from '../../domain/replay';
 import { useUser } from '../../state/auth';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 type Scope = 'open' | 'mine' | 'all';
 
@@ -32,11 +36,12 @@ function nextSteps(inc: Incident, me: string): { primary?: ActionKind; secondary
   if (inc.assignee !== me) return { secondary: [] };
   if (inc.status === 'assigned') return { primary: 'confirm', secondary: ['false_alarm', 'escalate'] };
   if (inc.status === 'confirmed') return { primary: 'escalate', secondary: ['resolve'] };
+  if (!inc.timeline.some((t) => t.kind === 'arrive')) return { primary: 'arrive', secondary: ['resolve'] };
   return { primary: 'resolve', secondary: [] };
 }
 
 export function CentralPage() {
-  const SLA = useSettings().settings.slaSeconds;
+  const { slaSeconds: SLA, bedEdgeRooms } = useSettings().settings;
   const [simType, setSimType] = useState<EventType>('fall');
   const { incidents, now, operator, lastSync, simulationOn, setSimulationOn, act, markSeen, injectEvent, online, setOnline, backfilled, handovers, handover } = useIncidents();
   const user = useUser();
@@ -228,7 +233,7 @@ export function CentralPage() {
 
         <section className="case" aria-label="Alerta selecionado">
           {selected ? (
-            <Case inc={selected} now={now} me={operator} onRun={run} noteRef={noteRef} onReassign={supervises && !isFinal(selected.status) ? () => setReassigning(true) : undefined} />
+            <Case key={selected.id} inc={selected} now={now} me={operator} onRun={run} noteRef={noteRef} onReassign={supervises && !isFinal(selected.status) ? () => setReassigning(true) : undefined} />
           ) : (
             <div className="queue__empty"><p className="section-title">Selecione um alerta na fila.</p></div>
           )}
@@ -243,7 +248,7 @@ export function CentralPage() {
             <div className="context__lab-row">
               <label className="sr-only" htmlFor="sim-type">Tipo de evento simulado</label>
               <select id="sim-type" className="input input--sm" value={simType} onChange={(e) => setSimType(e.target.value as EventType)}>
-                {(Object.keys(EVENT_LABEL) as EventType[]).map((t) => <option key={t} value={t}>{EVENT_LABEL[t]}</option>)}
+                {(Object.keys(EVENT_LABEL) as EventType[]).map((t) => <option key={t} value={t} disabled={!LIVE && t === 'bed_edge' && !bedEdgeRooms.length}>{EVENT_LABEL[t]}</option>)}
               </select>
               <button className="link" onClick={() => injectEvent(simType)}>Gerar</button>
               {!LIVE && <button className="link" onClick={() => setSimulationOn(!simulationOn)}>{simulationOn ? 'Pausar' : 'Retomar'}</button>}
@@ -340,6 +345,10 @@ function Case({ inc, now, me, onRun, noteRef, onReassign }: {
   const room = roomById(inc.roomId);
   const [note, setNote] = useState('');
   const technical = TECHNICAL_EVENTS.includes(inc.type);
+  const user = useUser();
+  const [view, setView] = useState<'frame' | 'replay'>('frame');
+  // Alerta real ainda não traz os pontos do corpo: sem dado, sem replay.
+  const replay = inc.simulated && hasReplay(inc.type) ? inc.type : null;
   const steps = nextSteps(inc, me);
   const validation = inc.status === 'open' || inc.status === 'assigned' ? 'Pendente' : inc.status === 'false_alarm' ? 'Descartado' : 'Confirmado';
   const key = (a: ActionKind) => ACTION_ORDER.indexOf(a as (typeof ACTION_ORDER)[number]) + 1;
@@ -357,12 +366,20 @@ function Case({ inc, now, me, onRun, noteRef, onReassign }: {
         {room.name}, {unitById(inc.unitId).name} — detectado às {fmtTime(inc.detectedAt)}, há {fmtWait((now - inc.detectedAt) / 1000)}
       </p>
 
+      {replay && (
+        <div className="seg seg--sm case__views" role="group" aria-label="Evidência">
+          <button type="button" aria-pressed={view === 'frame'} onClick={() => setView('frame')}>Momento do alerta</button>
+          <button type="button" aria-pressed={view === 'replay'} onClick={() => setView('replay')}>Replay com boneco</button>
+        </div>
+      )}
       <figure className="case__media">
-        {technical
+        {replay && view === 'replay'
+          ? <Replay event={replay} kind={room.kind} code={room.cameraCode} label={room.name} detectedAt={inc.detectedAt} now={now} />
+          : technical
           ? <CameraView code={room.cameraCode} kind={room.kind} state={inc.type === 'gateway_offline' || inc.type === 'service_degraded' ? 'nosignal' : 'frozen'} at={inc.detectedAt} size="lg" label={room.name} note={TECH_NOTE[inc.type]} />
           : <CameraView code={room.cameraCode} kind={room.kind} at={inc.detectedAt} event={inc.type as SceneEvent} score={inc.score ?? undefined} size="lg" label={room.name} />}
         <figcaption>
-          <span>{inc.simulated ? 'Quadro do momento da detecção. Imagem simulada, sem pessoas reais' : 'Ilustração do tipo de evento. O agente da unidade não envia imagens nesta demonstração'}</span>
+          <span>{replay && view === 'replay' ? 'Só os pontos do corpo, 15 s antes e depois. Movimento simulado, sem vídeo e sem rosto' : inc.simulated ? 'Quadro do momento da detecção. Imagem simulada, sem pessoas reais' : 'Ilustração do tipo de evento. O agente da unidade não envia imagens nesta demonstração'}</span>
           <span className="id">{room.cameraCode} · {fmtClock(inc.detectedAt)}</span>
         </figcaption>
       </figure>
@@ -389,6 +406,7 @@ function Case({ inc, now, me, onRun, noteRef, onReassign }: {
           <p className="case__locked">Em atendimento por {inc.assignee}. Você pode acompanhar e registrar notas.</p>
         )}
         {isFinal(inc.status) && <p className="case__locked">Encerrado como {STATUS_LABEL[inc.status].toLowerCase()}.</p>}
+        {needsReview(inc) && canView(user, 'cadastro') && <Link to="/quedas" className="link">Revisão da queda</Link>}
         {onReassign && inc.assignee && <button type="button" className="btn btn--quiet case__reassign" onClick={onReassign}><UserSwitch size={16} aria-hidden="true" />Trocar responsável</button>}
       </div>
 
@@ -497,7 +515,7 @@ function ConfirmDialog({ action, inc, onCancel, onConfirm }: { action: ActionKin
 
 function HelpDialog({ onClose }: { onClose: () => void }) {
   const rows: [string, string][] = [
-    ['1', 'Assumir'], ['2', 'Confirmar evento'], ['3', 'Falso alerta'], ['4', 'Acionar unidade'], ['5', 'Resolver'],
+    ['1', 'Assumir'], ['2', 'Confirmar evento'], ['3', 'Falso alerta'], ['4', 'Acionar unidade'], ['5', 'Resolver'], ['6', 'Equipe chegou'],
     ['J  ↓', 'Próximo alerta'], ['K  ↑', 'Alerta anterior'], ['N', 'Escrever nota'], ['?', 'Esta ajuda'], ['Esc', 'Fechar'],
   ];
   return (

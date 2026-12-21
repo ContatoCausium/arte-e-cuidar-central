@@ -6,6 +6,7 @@ import { State } from '../../components/Badges';
 import { canEdit, canSeeUnit, canView } from '../../domain/access';
 import { SettingsError, fmtRounds, fmtSla, type Flag, type SettingsAction } from '../../domain/settings';
 import { fmtDate, fmtTime } from '../../lib/format';
+import { LIVE } from '../../lib/supabase';
 import { useUser } from '../../state/auth';
 import { useRegistry } from '../../state/registry';
 import { useSettings } from '../../state/settings';
@@ -15,6 +16,7 @@ type Editing =
   | { kind: 'sla' }
   | { kind: 'inactivity' }
   | { kind: 'rounds'; unitId: string; unitName: string }
+  | { kind: 'bed_edge'; roomId: string; roomName: string; on: boolean }
   | { kind: 'flag'; flag: Flag };
 
 const ROUND_STATUS = { sem_parametro: 'Sem parâmetro', provisorio: 'Provisório', aprovado: 'Aprovado' } as const;
@@ -28,6 +30,7 @@ export function SettingsPage() {
   const [editing, setEditing] = useState<Editing | null>(null);
   const editable = canEdit(user, 'config');
   const units = reg.units.filter((u) => u.status === 'ativo' && canSeeUnit(user, u.id));
+  const rooms = reg.envs.filter((e) => e.kind === 'quarto' && e.status === 'ativo' && units.some((u) => u.id === e.unitId));
   const last = (key: string) => [...s.history].reverse().find((h) => h.key === key);
 
   return (
@@ -44,6 +47,7 @@ export function SettingsPage() {
           <a href="#cfg-operacao">Operação</a>
           <a href="#cfg-rondas">Rondas</a>
           <a href="#cfg-ia">Detecção</a>
+          <a href="#cfg-levantar">Aviso ao levantar</a>
           <a href="#cfg-funcoes">Funcionalidades</a>
           <a href="#cfg-retencao">Retenção</a>
           <a href="#cfg-protocolo">Protocolo</a>
@@ -86,6 +90,28 @@ export function SettingsPage() {
             {canView(user, 'deteccoes')
               ? <Link to="/deteccoes" className="sset__link">Abrir políticas de detecção<ArrowRight size={15} aria-hidden="true" /></Link>
               : <p className="small muted">Seu acesso não inclui Detecções.</p>}
+          </section>
+
+          <section id="cfg-levantar" className="sset" aria-labelledby="cfg-levantar-t">
+            <h2 id="cfg-levantar-t" className="sset__title">Aviso de quem está se levantando</h2>
+            <p className="small sset__lead">Avisa quando alguém senta na beira da cama, antes de ficar em pé. Ligue só nos quartos em que a equipe consegue chegar a tempo: alerta demais cansa e deixa de ser visto. Hoje é simulado; falta testar com atores no quarto com câmera.</p>
+            <ul className="flags">
+              {rooms.map((r) => {
+                const on = s.bedEdgeRooms.includes(r.id);
+                const name = `${r.name}, ${units.find((u) => u.id === r.unitId)?.name}`;
+                return (
+                  <li key={r.id} className="flags__item">
+                    <div>
+                      <p className="flags__label">{r.name}</p>
+                      <p className="small muted">{units.find((u) => u.id === r.unitId)?.name}{last(`bed_edge:${r.id}`) ? ` · ${last(`bed_edge:${r.id}`)!.actor}, ${fmtDate(last(`bed_edge:${r.id}`)!.at)}` : ''}</p>
+                    </div>
+                    <button type="button" role="switch" aria-checked={on} aria-label={`Aviso ao levantar: ${name}`} className="switch" disabled={!editable || LIVE}
+                      onClick={() => setEditing({ kind: 'bed_edge', roomId: r.id, roomName: name, on: !on })}><span /></button>
+                  </li>
+                );
+              })}
+            </ul>
+            {LIVE && <p className="small muted">Neste ambiente, o aviso é ligado por câmera no arquivo do agente da unidade.</p>}
           </section>
 
           <section id="cfg-funcoes" className="sset" aria-labelledby="cfg-funcoes-t">
@@ -185,7 +211,7 @@ function EditDrawer({ editing, onClose, onSaved }: { editing: Editing; onClose: 
   const [err, setErr] = useState<SettingsError | null>(null);
   const e = (f: string) => err?.field === f ? err.message : undefined;
   const flag = editing.kind === 'flag' ? editing.flag : null;
-  const title = editing.kind === 'sla' ? 'Meta de reconhecimento' : editing.kind === 'inactivity' ? 'Bloqueio por inatividade' : editing.kind === 'rounds' ? `Rondas · ${editing.unitName}` : `${flag!.on ? 'Desligar' : 'Ligar'}: ${flag!.label}`;
+  const title = editing.kind === 'sla' ? 'Meta de reconhecimento' : editing.kind === 'inactivity' ? 'Bloqueio por inatividade' : editing.kind === 'rounds' ? `Rondas · ${editing.unitName}` : editing.kind === 'bed_edge' ? `${editing.on ? 'Ligar' : 'Desligar'}: ${editing.roomName}` : `${flag!.on ? 'Desligar' : 'Ligar'}: ${flag!.label}`;
   const num = (v: string) => v.trim() === '' ? null : Number(v.replace(',', '.'));
 
   const save = () => {
@@ -194,6 +220,7 @@ function EditDrawer({ editing, onClose, onSaved }: { editing: Editing; onClose: 
     if (editing.kind === 'sla') { const m = num(a); action = { type: 'sla', seconds: m === null ? null : Math.round(m * 60), reason, validFrom }; }
     else if (editing.kind === 'inactivity') action = { type: 'inactivity', minutes: Number(a), reason, validFrom };
     else if (editing.kind === 'rounds') action = { type: 'rounds', unitId: editing.unitId, unitName: editing.unitName, expected: num(a), maxGapMin: num(b), reason, validFrom };
+    else if (editing.kind === 'bed_edge') action = { type: 'bed_edge', roomId: editing.roomId, roomName: editing.roomName, on: editing.on, reason };
     else action = { type: 'flag', id: flag!.id, on: !flag!.on, reason };
     try {
       run(action, user.name);
@@ -227,12 +254,13 @@ function EditDrawer({ editing, onClose, onSaved }: { editing: Editing; onClose: 
           </>
         )}
         {flag && <p className="muted">{flag.hint}</p>}
-        {editing.kind !== 'flag' && (
+        {editing.kind === 'bed_edge' && <p className="muted">{editing.on ? 'A Central passa a receber um alerta quando alguém sentar na beira da cama neste quarto.' : 'Sentar na beira da cama deixa de gerar alerta neste quarto. Queda e saída do leito continuam.'}</p>}
+        {editing.kind !== 'flag' && editing.kind !== 'bed_edge' && (
           <Field id={`${id}-f`} label="Vale a partir de" hint="Mudanças futuras ficam no histórico com a data em que passam a valer.">
             {(p) => <input {...p} type="date" className="input input--short" min={today} value={from} onChange={(ev) => setFrom(ev.target.value)} />}
           </Field>
         )}
-        <Field id={`${id}-r`} label="Motivo" hint="Vai para o histórico e para a auditoria." error={e('reason') ?? e('flag')}>
+        <Field id={`${id}-r`} label="Motivo" hint="Vai para o histórico e para a auditoria." error={e('reason') ?? e('flag') ?? (editing.kind === 'bed_edge' ? e('value') : undefined)}>
           {(p) => <textarea {...p} className="input" rows={3} value={reason} onChange={(ev) => setReason(ev.target.value)} />}
         </Field>
         <p className="small muted">Continua marcado como provisório até a aprovação formal.</p>

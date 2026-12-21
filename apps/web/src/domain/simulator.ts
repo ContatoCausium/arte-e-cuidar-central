@@ -1,5 +1,5 @@
 import { EVENT_SEVERITY, TECHNICAL_EVENTS } from './catalog';
-import { ROOMS } from './seed';
+import { BED_EDGE_DEFAULT, ROOMS } from './seed';
 import type { EventType, Incident } from './types';
 
 /** Gerador determinístico (mulberry32) para que a simulação seja reproduzível em testes. */
@@ -14,7 +14,7 @@ export function rng(seed: number) {
   };
 }
 
-const WEIGHTED: EventType[] = ['fall', 'fall', 'person_on_floor', 'bed_stand', 'bed_exit', 'bed_exit', 'bed_exit', 'no_motion', 'camera_unstable', 'camera_offline', 'low_quality', 'gateway_offline'];
+const WEIGHTED: EventType[] = ['fall', 'fall', 'person_on_floor', 'bed_stand', 'bed_exit', 'bed_exit', 'bed_edge', 'no_motion', 'camera_unstable', 'camera_offline', 'low_quality', 'gateway_offline'];
 
 const MODEL: Partial<Record<EventType, string>> = {
   gateway_offline: 'Monitor do gateway (simulado)',
@@ -27,10 +27,14 @@ export function nextIncidentId() {
   return `INC-2026-${String(counter).padStart(5, '0')}`;
 }
 
-export function synthIncident(rand: () => number, at: number, type?: EventType): Incident {
-  const t = type ?? WEIGHTED[Math.floor(rand() * WEIGHTED.length)];
+/** `edgeRooms`: quartos com o aviso de quem está se levantando ligado (Configurações). */
+export function synthIncident(rand: () => number, at: number, type?: EventType, edgeRooms: string[] = BED_EDGE_DEFAULT): Incident {
+  let t = type ?? WEIGHTED[Math.floor(rand() * WEIGHTED.length)];
+  const edgePool = ROOMS.filter((r) => r.kind === 'quarto' && edgeRooms.includes(r.id));
+  // Aviso desligado em todos os quartos: a mesma pessoa só aparece quando sai do leito.
+  if (t === 'bed_edge' && !edgePool.length) t = 'bed_exit';
   const technical = TECHNICAL_EVENTS.includes(t);
-  const candidates = ROOMS.filter((r) => (['bed_exit', 'bed_stand', 'fall'].includes(t) ? r.kind === 'quarto' : true));
+  const candidates = t === 'bed_edge' ? edgePool : ROOMS.filter((r) => (['bed_exit', 'bed_stand', 'fall'].includes(t) ? r.kind === 'quarto' : true));
   const room = candidates[Math.floor(rand() * candidates.length)];
   const score = technical ? null : Math.round((0.62 + rand() * 0.33) * 100) / 100;
   return {

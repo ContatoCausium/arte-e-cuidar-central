@@ -60,4 +60,24 @@ describe('Central 24h', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Passar turno' }));
     expect(screen.getByText('Escreva o resumo do turno.')).toBeTruthy();
   });
+
+  it('o replay mostra só o boneco e avisa que é simulado', () => {
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Replay com boneco' }));
+    expect(screen.getByText(/sem vídeo e sem rosto/)).toBeTruthy();
+    expect(screen.getByRole('slider', { name: 'Posição no replay' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: /Replay com boneco/ })).toBeTruthy();
+  });
+
+  it('depois de acionar a unidade, o próximo passo é registrar a chegada', () => {
+    setup();
+    fireEvent.keyDown(window, { key: '1' });
+    fireEvent.keyDown(window, { key: '2' });
+    fireEvent.keyDown(window, { key: '4' });
+    fireEvent.change(screen.getByLabelText('Com quem falou'), { target: { value: 'Bia' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Falei com a unidade' }));
+    fireEvent.click(screen.getByRole('button', { name: /Equipe chegou/ }));
+    expect(screen.getByText('Equipe da unidade chegou ao ambiente')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Equipe chegou/ })).toBeNull();
+  });
 });

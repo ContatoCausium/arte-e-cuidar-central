@@ -35,3 +35,6 @@ export function replaceCatalog(units: Unit[], rooms: Room[]) {
 
 export const OPERATORS = ['Marina S.', 'Carlos T.', 'Você'];
 export const CURRENT_OPERATOR = 'Você';
+
+/** Quartos que começam com o aviso de quem está se levantando ligado. O resto fica desligado até alguém escolher. */
+export const BED_EDGE_DEFAULT = ['r-un-12', 'r-uo-02'];

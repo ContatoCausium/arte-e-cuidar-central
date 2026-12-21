@@ -82,11 +82,11 @@ export function toDevice(r: DeviceRow): Device {
   };
 }
 
-const KNOWN: ActionKind[] = ['assign', 'confirm', 'false_alarm', 'escalate', 'resolve', 'note', 'call', 'reassign'];
+const KNOWN: ActionKind[] = ['assign', 'confirm', 'false_alarm', 'escalate', 'resolve', 'note', 'call', 'reassign', 'arrive'];
 const TEXT: Record<string, (a: string) => string> = {
   detected: () => 'Evento detectado pelo modelo', assign: (a) => `Assumido por ${a}`, confirm: () => 'Evento confirmado pela evidência',
   false_alarm: () => 'Marcado como falso alerta', escalate: () => 'Unidade acionada: contato confirmado', resolve: () => 'Resolvido',
-  note: () => 'Nota registrada', call: () => 'Tentativa de contato com a unidade, sem resposta',
+  note: () => 'Nota registrada', call: () => 'Tentativa de contato com a unidade, sem resposta', arrive: () => 'Equipe da unidade chegou ao ambiente',
 };
 
 export function toIncident(r: IncidentRow, events: EventRow[], me: { id: string; name: string }, seen: boolean): Incident {

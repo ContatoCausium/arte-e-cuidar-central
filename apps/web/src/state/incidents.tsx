@@ -7,6 +7,7 @@ import { LIVE, db } from '../lib/supabase';
 import { toIncident, type EventRow, type IncidentRow } from '../live/mappers';
 import { useAuth } from './auth';
 import { useRegistry } from './registry';
+import { useSettings } from './settings';
 
 type State = { incidents: Incident[]; lastSync: number };
 type Msg =
@@ -65,6 +66,9 @@ function LabIncidentsProvider({ children }: { children: ReactNode }) {
   const buffer = useRef<Incident[]>([]);
   const onlineRef = useRef(true);
   const rand = useRef(rng(42));
+  const { bedEdgeRooms } = useSettings().settings;
+  const edgeRooms = useRef(bedEdgeRooms);
+  edgeRooms.current = bedEdgeRooms;
   const stateRef = useRef(state);
   stateRef.current = state;
 
@@ -80,7 +84,7 @@ function LabIncidentsProvider({ children }: { children: ReactNode }) {
     const schedule = () => {
       timer = window.setTimeout(() => {
         const at = Date.now();
-        const inc = synthIncident(rand.current, at);
+        const inc = synthIncident(rand.current, at, undefined, edgeRooms.current);
         // Sem conexão, o evento existe no servidor mas não chega à tela até reconectar.
         if (onlineRef.current) dispatch({ t: 'add', inc, at }); else buffer.current.push(inc);
         schedule();
@@ -134,7 +138,7 @@ function LabIncidentsProvider({ children }: { children: ReactNode }) {
   const markSeen = useCallback((id: string) => dispatch({ t: 'seen', id }), []);
   const injectEvent = useCallback((type: EventType = 'fall') => {
     const at = Date.now();
-    const inc = synthIncident(rand.current, at, type);
+    const inc = synthIncident(rand.current, at, type, edgeRooms.current);
     if (onlineRef.current) dispatch({ t: 'add', inc, at }); else buffer.current.push(inc);
   }, []);
 
@@ -222,7 +226,7 @@ function LiveIncidentsProvider({ children }: { children: ReactNode }) {
 
   // "Gerar" na Central cria um alerta de teste, sempre marcado como simulado, num ambiente que não é banheiro.
   const injectEvent = useCallback((type: EventType = 'fall') => {
-    const env = envs.find((e) => e.kind !== 'banheiro' && e.status === 'ativo' && (e.kind === 'quarto' || !['fall', 'bed_exit', 'bed_stand'].includes(type)))
+    const env = envs.find((e) => e.kind !== 'banheiro' && e.status === 'ativo' && (e.kind === 'quarto' || !['fall', 'bed_exit', 'bed_stand', 'bed_edge'].includes(type)))
       ?? envs.find((e) => e.kind !== 'banheiro');
     if (!env) return;
     void db().rpc('create_test_incident', { p_environment: env.id, p_type: type }).then(({ error }) => { if (error) console.error(error.message); });

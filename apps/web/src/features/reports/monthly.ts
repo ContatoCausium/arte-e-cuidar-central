@@ -36,7 +36,7 @@ export interface MonthlyReport {
 }
 
 const WEIGHT: Partial<Record<EventType, number>> = {
-  bed_exit: 0.34, no_motion: 0.13, fall: 0.12, bed_stand: 0.06, person_on_floor: 0.05,
+  bed_exit: 0.29, bed_edge: 0.05, no_motion: 0.13, fall: 0.12, bed_stand: 0.06, person_on_floor: 0.05,
   camera_unstable: 0.12, camera_offline: 0.08, low_quality: 0.06, gateway_offline: 0.03, service_degraded: 0.01,
 };
 const UNIT_SIZE: Record<string, number> = { 'u-norte': 1, 'u-sul': 0.8, 'u-leste': 0.7, 'u-oeste': 0.5 };

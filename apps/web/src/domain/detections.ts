@@ -1,4 +1,4 @@
-import { ROOMS } from './seed';
+import { BED_EDGE_DEFAULT, ROOMS } from './seed';
 import { rng } from './simulator';
 
 /**
@@ -7,11 +7,11 @@ import { rng } from './simulator';
  * Limiares são provisórios até aprovação: nenhum número aqui é meta validada.
  */
 
-export type DetType = 'fall' | 'bed_stand' | 'bed_exit' | 'no_motion';
+export type DetType = 'fall' | 'bed_stand' | 'bed_exit' | 'bed_edge' | 'no_motion';
 export type DetState = 'RECEIVED' | 'INCIDENT_CREATED' | 'BELOW_THRESHOLD' | 'LOGGED_ONLY' | 'CORRELATED' | 'SUPPRESSED' | 'REJECTED';
 export type HumanResult = 'pendente' | 'confirmado' | 'descartado' | 'nao_se_aplica';
 
-export const DET_TYPE_LABEL: Record<DetType, string> = { fall: 'Possível queda', bed_stand: 'Em pé sobre o leito', bed_exit: 'Saída do leito', no_motion: 'Ausência de movimento' };
+export const DET_TYPE_LABEL: Record<DetType, string> = { fall: 'Possível queda', bed_stand: 'Em pé sobre o leito', bed_exit: 'Saída do leito', bed_edge: 'Levantando do leito', no_motion: 'Ausência de movimento' };
 export const DET_STATE_LABEL: Record<DetState, string> = {
   RECEIVED: 'Recebida', INCIDENT_CREATED: 'Virou alerta', BELOW_THRESHOLD: 'Abaixo do limiar', LOGGED_ONLY: 'Só registrada',
   CORRELATED: 'Agrupada a alerta aberto', SUPPRESSED: 'Suprimida pela janela', REJECTED: 'Rejeitada: dado inválido',
@@ -74,6 +74,9 @@ export function seedPolicies(now: number): Policy[] {
       v(1, 0.6, 'ativa', 8, 'Só entre 22:00 e 06:00; fora disso apenas registra', { window: '22:00–06:00', severity: 'high', cooldownMin: 15 }),
       v(2, 0.65, 'rascunho', 1, 'Proposta: subir limiar no Quarto 2 (Oeste)', { window: '22:00–06:00', severity: 'high', cooldownMin: 15 }),
     ] },
+    { id: 'pol-beira', name: 'Pessoa se levantando do leito', eventType: 'bed_edge', scope: 'Só os quartos ligados em Configurações', blocked: false, versions: [
+      v(1, 0.6, 'ativa', 1, 'Sentada na beira da cama por 3 s. Provisório: falta calibrar com atores no quarto de teste', { window: '22:00–06:00', severity: 'high', cooldownMin: 10 }),
+    ] },
     { id: 'pol-empe', name: 'Pessoa em pé sobre o leito', eventType: 'bed_stand', scope: 'Quartos de toda a rede', blocked: false, versions: [
       v(1, 0.6, 'ativa', 3, 'Requisito confirmado pela operação. Distinguir cuidador e subida inocente na validação humana', { severity: 'high', cooldownMin: 10 }),
     ] },
@@ -90,12 +93,14 @@ export function seedDetections(now: number): Detection[] {
   const rooms = ROOMS;
   const out: Detection[] = [];
   for (let i = 0; i < 42; i++) {
-    const type = types[Math.min(3, Math.floor(r() * 3.4))];
-    const pool = type === 'no_motion' ? rooms : rooms.filter((x) => x.kind === 'quarto');
+    const drawn = types[Math.min(3, Math.floor(r() * 3.4))];
+    const pool = drawn === 'no_motion' ? rooms : rooms.filter((x) => x.kind === 'quarto');
     const room = pool[Math.floor(r() * pool.length)];
+    // Nos quartos com o aviso ligado, parte das saídas já aparece antes, na beira da cama.
+    const type: DetType = drawn === 'bed_exit' && i % 2 === 0 && BED_EDGE_DEFAULT.includes(room.id) ? 'bed_edge' : drawn;
     const score = Math.round((0.3 + r() * 0.65) * 100) / 100;
-    const policy = type === 'fall' ? 'pol-queda' : type === 'bed_exit' ? 'pol-leito' : type === 'bed_stand' ? 'pol-empe' : 'pol-mov';
-    const min = type === 'fall' ? 0.55 : type === 'bed_exit' || type === 'bed_stand' ? 0.6 : 0.7;
+    const policy = type === 'fall' ? 'pol-queda' : type === 'bed_exit' ? 'pol-leito' : type === 'bed_edge' ? 'pol-beira' : type === 'bed_stand' ? 'pol-empe' : 'pol-mov';
+    const min = type === 'fall' ? 0.55 : type === 'bed_exit' || type === 'bed_edge' || type === 'bed_stand' ? 0.6 : 0.7;
     const roll = r();
     let state: DetState = score < min ? 'BELOW_THRESHOLD' : roll < 0.15 ? 'CORRELATED' : roll < 0.25 ? 'SUPPRESSED' : roll < 0.3 && type === 'bed_exit' ? 'LOGGED_ONLY' : 'INCIDENT_CREATED';
     if (i === 7) state = 'REJECTED';
@@ -103,7 +108,7 @@ export function seedDetections(now: number): Detection[] {
     const human: HumanResult = state === 'INCIDENT_CREATED' ? (r() < 0.6 ? 'descartado' : r() < 0.8 ? 'confirmado' : 'pendente') : 'nao_se_aplica';
     out.push({
       id: `DET-${String(8812 - i).padStart(5, '0')}`, at: now - i * (18 + r() * 40) * MIN - 40_000, type, envId: room.id, unitId: room.unitId, camera: room.cameraCode,
-      modelId: type === 'bed_exit' ? 'mdl-bed-01' : 'mdl-pose-02', score, latencyMs: Math.round(180 + r() * 420), state, policyId: policy, policyVersion: type === 'fall' ? 2 : 1,
+      modelId: type === 'bed_exit' || type === 'bed_edge' ? 'mdl-bed-01' : 'mdl-pose-02', score, latencyMs: Math.round(180 + r() * 420), state, policyId: policy, policyVersion: type === 'fall' ? 2 : 1,
       incidentId: state === 'INCIDENT_CREATED' || state === 'CORRELATED' ? `INC-2026-${String(400 - i).padStart(5, '0')}` : null,
       human, bbox: state === 'REJECTED' ? null : [0.32 + r() * 0.2, 0.4 + r() * 0.2, 0.18, 0.22],
     });

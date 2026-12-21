@@ -1,4 +1,4 @@
-import { Buildings, ClockCounterClockwise, Cpu, FileText, GraduationCap, GearSix, Palette, Moon, Pulse, SignOut, SquaresFour, UsersThree, VideoCamera } from './icons';
+import { Buildings, ChartSquare, ClipboardCheck, ClockCounterClockwise, Cpu, FileText, GraduationCap, GearSix, Palette, Moon, Pulse, SignOut, SquaresFour, UsersThree, VideoCamera } from './icons';
 import type { IconProps } from './icons';
 import { Link, NavLink } from 'react-router-dom';
 import logo from '../assets/arte-e-cuidar-horizontal.svg';
@@ -29,9 +29,11 @@ export function Sidebar() {
           {criticalOpen > 0 && <span className="nav__count" aria-label={`${criticalOpen} críticos sem responsável`}>{criticalOpen}</span>}
         </NavLink>
       )}
+      {canView(user, 'cadastro') && <NavLink to="/quedas" className="nav">{ic(ClipboardCheck)}Quedas e revisões</NavLink>}
       {canView(user, 'central') && <NavLink to="/treino" className="nav">{ic(GraduationCap)}Treino da equipe</NavLink>}
       {canView(user, 'rondas') && <NavLink to="/rondas" className="nav">{ic(Moon)}Rondas noturnas</NavLink>}
       {canView(user, 'rede') && <NavLink to="/relatorio" className="nav">{ic(FileText)}Relatório mensal</NavLink>}
+      {canView(user, 'rede') && <NavLink to="/antes-e-depois" className="nav">{ic(ChartSquare)}Antes e depois</NavLink>}
       {(['cadastro', 'cameras', 'deteccoes'] as const).some((m) => canView(user, m)) && <div className="side__group">Cadastros</div>}
       {canView(user, 'cadastro') && <NavLink to="/unidades" className="nav">{ic(Buildings)}Unidades e residentes</NavLink>}
       {canView(user, 'cameras') && <NavLink to="/cameras" className="nav">{ic(VideoCamera)}Câmeras</NavLink>}

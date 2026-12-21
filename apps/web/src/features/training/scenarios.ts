@@ -25,6 +25,7 @@ export const SCENARIOS: Scenario[] = [
   { id: 'tr-4', alert: 'Ausência de movimento prolongada', place: 'Corredor B', kind: 'corredor', code: 'cam_tr_04', event: null, state: 'frozen', night: false, score: null, truth: 'technical', why: 'A imagem está congelada: o problema é da câmera, não de um residente.' },
   { id: 'tr-5', alert: 'Pessoa no chão', place: 'Sala de convivência', kind: 'convivencia', code: 'cam_tr_05', event: 'person_on_floor', night: false, score: 0.74, truth: 'confirm', why: 'Pessoa sentada no chão, longe do sofá. Confirme e acione a unidade.' },
   { id: 'tr-6', alert: 'Pessoa em pé sobre o leito', place: 'Quarto 9', kind: 'quarto', code: 'cam_tr_06', event: 'bed_stand', night: false, score: 0.66, truth: 'confirm', why: 'Pessoa em pé em cima da cama: risco de queda. Confirme.' },
+  { id: 'tr-8', alert: 'Pessoa se levantando do leito', place: 'Quarto 2', kind: 'quarto', code: 'cam_tr_08', event: 'bed_edge', night: true, score: 0.71, truth: 'confirm', why: 'Pessoa sentada na beira da cama, pernas para fora. Ainda não caiu: confirme e acione a unidade para alguém chegar antes de ela ficar em pé.' },
   { id: 'tr-7', alert: 'Ausência de movimento prolongada', place: 'Sala de convivência', kind: 'convivencia', code: 'cam_tr_07', event: null, night: false, score: 0.38, truth: 'false_alarm', why: 'Residentes sentados no sofá, em repouso. Sem sinal de problema: falso alerta.' },
 ];
 
