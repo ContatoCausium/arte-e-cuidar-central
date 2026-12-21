@@ -1,4 +1,4 @@
-import { Buildings, ClockCounterClockwise, Cpu, GearSix, Moon, Pulse, SignOut, SquaresFour, UsersThree, VideoCamera } from '@phosphor-icons/react';
+import { Buildings, ClockCounterClockwise, Cpu, GearSix, Palette, Moon, Pulse, SignOut, SquaresFour, UsersThree, VideoCamera } from '@phosphor-icons/react';
 import { Link, NavLink } from 'react-router-dom';
 import logo from '../assets/arte-e-cuidar-horizontal.svg';
 import { ROLE_LABEL, canView } from '../domain/access';
@@ -35,6 +35,7 @@ export function Sidebar() {
       {canView(user, 'usuarios') && <NavLink to="/usuarios" className="nav"><UsersThree {...I} />Usuários e acessos</NavLink>}
       {canView(user, 'auditoria') && <NavLink to="/auditoria" className="nav"><ClockCounterClockwise {...I} />Auditoria</NavLink>}
       {canView(user, 'config') && <NavLink to="/configuracoes" className="nav"><GearSix {...I} />Configurações</NavLink>}
+      {canView(user, 'config') && <NavLink to="/design" className="nav"><Palette {...I} />Design System</NavLink>}
       <div className="side__foot">
         <div className="me">
           <span className="me__initials" aria-hidden="true">{user.name.split(' ').map((p) => p[0]).join('').slice(0, 2)}</span>

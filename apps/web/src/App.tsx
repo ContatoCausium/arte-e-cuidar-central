@@ -6,6 +6,7 @@ import { CamerasPage } from './features/cameras/CamerasPage';
 import { AccountPage } from './features/account/AccountPage';
 import { AuditPage } from './features/audit/AuditPage';
 import { SettingsPage } from './features/settings/SettingsPage';
+import { DesignSystemPage } from './features/design/DesignSystemPage';
 import { DetectionsPage } from './features/detections/DetectionsPage';
 import { RoundsPage } from './features/rounds/RoundsPage';
 import { UsersPage } from './features/users/UsersPage';
@@ -76,6 +77,7 @@ export default function App() {
             <Route path="auditoria" element={<Guard mod="auditoria"><AuditPage /></Guard>} />
             <Route path="configuracoes" element={<Guard mod="config"><SettingsPage /></Guard>} />
             <Route path="conta" element={<AccountPage />} />
+            <Route path="design" element={<Guard mod="config"><DesignSystemPage /></Guard>} />
             <Route path="sem-acesso" element={<NoAccess />} />
             <Route path="*" element={<PlannedPage title="Página não encontrada" items={['Use a navegação ao lado para voltar.']} />} />
           </Route>
