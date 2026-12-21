@@ -3,6 +3,9 @@ import { LabBar } from './components/LabBar';
 import { Sidebar } from './components/Sidebar';
 import { LoginPage } from './features/auth/LoginPage';
 import { CamerasPage } from './features/cameras/CamerasPage';
+import { AccountPage } from './features/account/AccountPage';
+import { AuditPage } from './features/audit/AuditPage';
+import { SettingsPage } from './features/settings/SettingsPage';
 import { DetectionsPage } from './features/detections/DetectionsPage';
 import { RoundsPage } from './features/rounds/RoundsPage';
 import { UsersPage } from './features/users/UsersPage';
@@ -12,6 +15,7 @@ import { AuthProvider, useAuth, useUser } from './state/auth';
 import { canView, homePath, type Module } from './domain/access';
 import { RegistryProvider } from './state/registry';
 import { DevicesProvider } from './state/devices';
+import { SettingsProvider } from './state/settings';
 import { CentralPage } from './features/central/CentralPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { PlannedPage } from './features/PlannedPage';
@@ -54,6 +58,7 @@ export default function App() {
   return (
     <AuthProvider>
     <RegistryProvider>
+    <SettingsProvider>
     <DevicesProvider>
     <IncidentsProvider>
       <Router>
@@ -68,6 +73,9 @@ export default function App() {
             <Route path="cameras" element={<Guard mod="cameras"><CamerasPage /></Guard>} />
             <Route path="deteccoes" element={<Guard mod="deteccoes"><DetectionsPage /></Guard>} />
             <Route path="usuarios" element={<Guard mod="usuarios"><UsersPage /></Guard>} />
+            <Route path="auditoria" element={<Guard mod="auditoria"><AuditPage /></Guard>} />
+            <Route path="configuracoes" element={<Guard mod="config"><SettingsPage /></Guard>} />
+            <Route path="conta" element={<AccountPage />} />
             <Route path="sem-acesso" element={<NoAccess />} />
             <Route path="*" element={<PlannedPage title="Página não encontrada" items={['Use a navegação ao lado para voltar.']} />} />
           </Route>
@@ -75,6 +83,7 @@ export default function App() {
       </Router>
     </IncidentsProvider>
     </DevicesProvider>
+    </SettingsProvider>
     </RegistryProvider>
     </AuthProvider>
   );

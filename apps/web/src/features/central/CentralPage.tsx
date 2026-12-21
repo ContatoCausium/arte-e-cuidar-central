@@ -3,9 +3,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Severity } from '../../components/Badges';
 import { EVENT_LABEL, SEVERITY_LABEL, SEVERITY_RANK, STATUS_LABEL, TECHNICAL_EVENTS } from '../../domain/catalog';
 import { ACTION_LABEL, ACTION_ORDER, IRREVERSIBLE, canApply, isFinal } from '../../domain/incidentMachine';
-import { SLA_SECONDS, UNITS, roomById, unitById } from '../../domain/seed';
+import { UNITS, roomById, unitById } from '../../domain/seed';
 import type { ActionKind, Incident, Severity as Sev } from '../../domain/types';
 import { fmtClock, fmtScore, fmtTime, fmtWait } from '../../lib/format';
+import { useSettings } from '../../state/settings';
 import { useIncidents } from '../../state/incidents';
 import { EvidenceIllustration } from './EvidenceIllustration';
 import { useCentralShortcuts } from './useCentralShortcuts';
@@ -23,6 +24,7 @@ function nextSteps(inc: Incident, me: string): { primary?: ActionKind; secondary
 }
 
 export function CentralPage() {
+  const SLA = useSettings().settings.slaSeconds;
   const { incidents, now, operator, lastSync, simulationOn, setSimulationOn, act, markSeen, injectEvent } = useIncidents();
   const [scope, setScope] = useState<Scope>('open');
   const [sev, setSev] = useState<Sev | 'all'>('all');
@@ -119,8 +121,8 @@ export function CentralPage() {
         </p>
         <dl className="central__figures">
           <div><dt>Abertos</dt><dd className="num">{counts.open}</dd></div>
-          <div><dt>Maior espera</dt><dd className={'num' + (longestWait > SLA_SECONDS ? ' is-late' : '')}>{fmtWait(longestWait)}</dd></div>
-          <div><dt>Meta provisória</dt><dd className="num">{fmtWait(SLA_SECONDS)}</dd></div>
+          <div><dt>Maior espera</dt><dd className={'num' + (SLA !== null && longestWait > SLA ? ' is-late' : '')}>{fmtWait(longestWait)}</dd></div>
+          <div><dt>Meta provisória</dt><dd className="num">{SLA === null ? 'Sem meta' : fmtWait(SLA)}</dd></div>
           <div><dt>Brasília</dt><dd className="num">{fmtClock(now)}</dd></div>
         </dl>
         <div className="central__tools">
@@ -216,9 +218,10 @@ export function CentralPage() {
 }
 
 function QueueRow({ inc, now, me, selected, onSelect }: { inc: Incident; now: number; me: string; selected: boolean; onSelect: () => void }) {
+  const SLA = useSettings().settings.slaSeconds;
   const room = roomById(inc.roomId);
   const wait = (now - inc.detectedAt) / 1000;
-  const late = inc.status === 'open' && wait > SLA_SECONDS;
+  const late = inc.status === 'open' && SLA !== null && wait > SLA;
   const final = isFinal(inc.status);
   const who = inc.assignee ? (inc.assignee === me ? 'Com você' : inc.assignee) : 'Sem responsável';
   return (

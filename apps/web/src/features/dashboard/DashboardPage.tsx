@@ -7,9 +7,10 @@ import { ColumnChart } from '../../components/charts/ColumnChart';
 import { LineChart } from '../../components/charts/LineChart';
 import { EVENT_LABEL } from '../../domain/catalog';
 import { isFinal } from '../../domain/incidentMachine';
-import { SLA_SECONDS, UNITS, roomById, unitById } from '../../domain/seed';
+import { UNITS, roomById, unitById } from '../../domain/seed';
 import { fmtMinutes, fmtNum, fmtWait } from '../../lib/format';
 import { useIncidents } from '../../state/incidents';
+import { useSettings } from '../../state/settings';
 import { useRegistry } from '../../state/registry';
 import { buildHistory, type Period } from './history';
 
@@ -17,6 +18,7 @@ const PERIOD_LABEL: Record<Period, string> = { '24h': 'últimas 24 horas', '7d':
 const PREV_LABEL: Record<Period, string> = { '24h': '24h anteriores', '7d': '7 dias anteriores', '30d': '30 dias anteriores' };
 
 export function DashboardPage() {
+  const SLA = useSettings().settings.slaSeconds;
   const { incidents, now } = useIncidents();
   const [period, setPeriod] = useState<Period>('7d');
   const [unit, setUnit] = useState('all');
@@ -143,7 +145,7 @@ export function DashboardPage() {
           series={[{ name: '95% dos casos', color: 'var(--chart-2)', values: h.daily.map((d) => d.p95) }, { name: 'Mediana', color: 'var(--chart-1)', values: h.daily.map((d) => d.p50) }]}
           labels={h.daily.map((d) => d.label)}
           max={8}
-          refLine={{ value: SLA_SECONDS / 60, label: `Meta ${fmtMinutes(SLA_SECONDS / 60)}` }}
+          refLine={SLA === null ? undefined : { value: SLA / 60, label: `Meta ${fmtMinutes(SLA / 60)}` }}
           fmt={fmtMinutes}
           ariaLabel="Linhas: tempo até assumir, mediana e percentil 95, últimos 14 dias"
         />

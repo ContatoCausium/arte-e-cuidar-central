@@ -1,5 +1,5 @@
-import { Buildings, Cpu, Moon, Pulse, SignOut, SquaresFour, UsersThree, VideoCamera } from '@phosphor-icons/react';
-import { NavLink } from 'react-router-dom';
+import { Buildings, ClockCounterClockwise, Cpu, GearSix, Moon, Pulse, SignOut, SquaresFour, UsersThree, VideoCamera } from '@phosphor-icons/react';
+import { Link, NavLink } from 'react-router-dom';
 import logo from '../assets/arte-e-cuidar-horizontal.svg';
 import { ROLE_LABEL, canView } from '../domain/access';
 import { useAuth, useUser } from '../state/auth';
@@ -27,15 +27,18 @@ export function Sidebar() {
         </NavLink>
       )}
       {canView(user, 'rondas') && <NavLink to="/rondas" className="nav"><Moon {...I} />Rondas noturnas</NavLink>}
-      {(['cadastro', 'cameras', 'deteccoes', 'usuarios'] as const).some((m) => canView(user, m)) && <div className="side__group">Cadastros</div>}
+      {(['cadastro', 'cameras', 'deteccoes'] as const).some((m) => canView(user, m)) && <div className="side__group">Cadastros</div>}
       {canView(user, 'cadastro') && <NavLink to="/unidades" className="nav"><Buildings {...I} />Unidades e residentes</NavLink>}
       {canView(user, 'cameras') && <NavLink to="/cameras" className="nav"><VideoCamera {...I} />Câmeras</NavLink>}
       {canView(user, 'deteccoes') && <NavLink to="/deteccoes" className="nav"><Cpu {...I} />Detecções</NavLink>}
+      {(['usuarios', 'auditoria', 'config'] as const).some((m) => canView(user, m)) && <div className="side__group">Administração</div>}
       {canView(user, 'usuarios') && <NavLink to="/usuarios" className="nav"><UsersThree {...I} />Usuários e acessos</NavLink>}
+      {canView(user, 'auditoria') && <NavLink to="/auditoria" className="nav"><ClockCounterClockwise {...I} />Auditoria</NavLink>}
+      {canView(user, 'config') && <NavLink to="/configuracoes" className="nav"><GearSix {...I} />Configurações</NavLink>}
       <div className="side__foot">
         <div className="me">
           <span className="me__initials" aria-hidden="true">{user.name.split(' ').map((p) => p[0]).join('').slice(0, 2)}</span>
-          <span className="me__who" title={`${user.name} · ${ROLE_LABEL[user.role]}`}><strong>{user.name}</strong><span>{ROLE_LABEL[user.role]}</span></span>
+          <Link to="/conta" className="me__who" title="Minha conta"><strong>{user.name}</strong><span>{ROLE_LABEL[user.role]}</span></Link>
           <button type="button" className="btn btn--quiet btn--icon" onClick={signOut} aria-label="Sair" title="Sair"><SignOut size={17} aria-hidden="true" /></button>
         </div>
       </div>

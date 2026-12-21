@@ -27,5 +27,3 @@ export const roomById = (id: string) => ROOMS.find((r) => r.id === id)!;
 
 export const OPERATORS = ['Marina S.', 'Carlos T.', 'Você'];
 export const CURRENT_OPERATOR = 'Você';
-/** Meta provisória vinda de Configurações (não validada). */
-export const SLA_SECONDS = 180;

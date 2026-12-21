@@ -3,12 +3,13 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { canEdit, canSeeUnit } from '../../domain/access';
 import {
-  DEFAULT_PARAMS, WINDOW_HOURS, coverage, longestInterval, nightStart, synthNight, verdict, windowEnd,
+  WINDOW_HOURS, coverage, longestInterval, nightStart, synthNight, verdict, windowEnd,
   type Adjustment, type EnvNight, type Passage, type RoundParams,
 } from '../../domain/rounds';
 import { fmtDate, fmtDuration, fmtTime } from '../../lib/format';
 import { useUser } from '../../state/auth';
 import { useIncidents } from '../../state/incidents';
+import { useSettings } from '../../state/settings';
 import { useRegistry } from '../../state/registry';
 import { useToast } from '../registry/useToast';
 import { NightDrawer } from './NightDrawer';
@@ -18,6 +19,7 @@ const HOUR = 3_600_000;
 const pct = (t: number, start: number) => `${((t - start) / (WINDOW_HOURS * HOUR)) * 100}%`;
 
 export function RoundsPage() {
+  const { rounds } = useSettings().settings;
   const user = useUser();
   const reg = useRegistry();
   const { now } = useIncidents();
@@ -42,7 +44,7 @@ export function RoundsPage() {
   })), [envs, start, overrides, offset]);
 
   const shown = nights.filter((n) => unit === 'all' || n.unitId === unit);
-  const params = (unitId: string): RoundParams => DEFAULT_PARAMS[unitId] ?? { expected: null, maxGapMin: null, status: 'sem_parametro' };
+  const params = (unitId: string): RoundParams => rounds[unitId] ?? { expected: null, maxGapMin: null, status: 'sem_parametro' };
   const valid = (n: EnvNight) => n.passages.filter((p) => p.validation !== 'descartada');
   const total = shown.reduce((a, n) => a + valid(n).length, 0);
   const confirmed = shown.reduce((a, n) => a + n.passages.filter((p) => p.validation === 'confirmada').length, 0);

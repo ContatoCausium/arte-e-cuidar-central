@@ -4,7 +4,7 @@
  * A interface só esconde; quem decide de verdade é o servidor (RLS no Supabase).
  */
 export type Role = 'owner' | 'admin' | 'gestor' | 'supervisor' | 'operador' | 'auditor';
-export type Module = 'rede' | 'central' | 'rondas' | 'cadastro' | 'cameras' | 'deteccoes' | 'usuarios';
+export type Module = 'rede' | 'central' | 'rondas' | 'cadastro' | 'cameras' | 'deteccoes' | 'usuarios' | 'auditoria' | 'config';
 export type Access = 'nenhum' | 'ver' | 'editar';
 export type UserStatus = 'ativo' | 'convidado' | 'desativado';
 
@@ -48,19 +48,21 @@ export const MODULES: { id: Module; label: string; path: string; editable: boole
   { id: 'cameras', label: 'Câmeras', path: '/cameras', editable: true },
   { id: 'deteccoes', label: 'Detecções', path: '/deteccoes', editable: true },
   { id: 'usuarios', label: 'Usuários e acessos', path: '/usuarios', editable: true },
+  { id: 'auditoria', label: 'Auditoria', path: '/auditoria', editable: false },
+  { id: 'config', label: 'Configurações', path: '/configuracoes', editable: true },
 ];
 
-const m = (rede: Access, central: Access, rondas: Access, cadastro: Access, cameras: Access, deteccoes: Access, usuarios: Access): Record<Module, Access> =>
-  ({ rede, central, rondas, cadastro, cameras, deteccoes, usuarios });
+const m = (rede: Access, central: Access, rondas: Access, cadastro: Access, cameras: Access, deteccoes: Access, usuarios: Access, auditoria: Access, config: Access): Record<Module, Access> =>
+  ({ rede, central, rondas, cadastro, cameras, deteccoes, usuarios, auditoria, config });
 
 /** Ponto de partida de cada perfil. O proprietário ajusta por pessoa depois. */
 export const ROLE_PRESET: Record<Role, { modules: Record<Module, Access>; allUnits: boolean }> = {
-  owner: { modules: m('ver', 'editar', 'editar', 'editar', 'editar', 'editar', 'editar'), allUnits: true },
-  admin: { modules: m('ver', 'ver', 'ver', 'editar', 'editar', 'ver', 'editar'), allUnits: true },
-  gestor: { modules: m('ver', 'ver', 'ver', 'editar', 'ver', 'nenhum', 'nenhum'), allUnits: false },
-  supervisor: { modules: m('ver', 'editar', 'editar', 'ver', 'ver', 'ver', 'nenhum'), allUnits: true },
-  operador: { modules: m('nenhum', 'editar', 'ver', 'ver', 'ver', 'nenhum', 'nenhum'), allUnits: true },
-  auditor: { modules: m('ver', 'ver', 'ver', 'ver', 'ver', 'ver', 'ver'), allUnits: true },
+  owner: { modules: m('ver', 'editar', 'editar', 'editar', 'editar', 'editar', 'editar', 'ver', 'editar'), allUnits: true },
+  admin: { modules: m('ver', 'ver', 'ver', 'editar', 'editar', 'ver', 'editar', 'ver', 'editar'), allUnits: true },
+  gestor: { modules: m('ver', 'ver', 'ver', 'editar', 'ver', 'nenhum', 'nenhum', 'nenhum', 'nenhum'), allUnits: false },
+  supervisor: { modules: m('ver', 'editar', 'editar', 'ver', 'ver', 'ver', 'nenhum', 'nenhum', 'ver'), allUnits: true },
+  operador: { modules: m('nenhum', 'editar', 'ver', 'ver', 'ver', 'nenhum', 'nenhum', 'nenhum', 'nenhum'), allUnits: true },
+  auditor: { modules: m('ver', 'ver', 'ver', 'ver', 'ver', 'ver', 'ver', 'ver', 'ver'), allUnits: true },
 };
 
 export const ACCESS_LABEL: Record<Access, string> = { nenhum: 'Sem acesso', ver: 'Ver', editar: 'Ver e editar' };
