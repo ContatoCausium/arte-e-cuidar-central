@@ -38,7 +38,7 @@ export interface History {
 
 /** Participação sintética de cada tipo no total, para o filtro por evento. */
 const SHARE: Record<EventType, number> = {
-  fall: 0.12, person_on_floor: 0.05, bed_stand: 0.06, bed_exit: 0.34, no_motion: 0.13,
+  fall: 0.12, person_on_floor: 0.05, bed_stand: 0.06, bed_exit: 0.29, bed_edge: 0.05, no_motion: 0.13,
   camera_unstable: 0.12, camera_offline: 0.08, low_quality: 0.06, gateway_offline: 0.03, service_degraded: 0.01,
 };
 const TECH: EventType[] = ['camera_unstable', 'camera_offline', 'low_quality', 'gateway_offline', 'service_degraded'];

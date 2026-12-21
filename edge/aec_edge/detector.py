@@ -11,8 +11,8 @@ from .posture import Pose
 MODEL_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task"
 MODEL_PATH = Path.home() / ".aec-edge" / "pose_landmarker_lite.task"
 MODEL_NAME = "mediapipe-pose-lite+regras-v0"
-# índices MediaPipe: 11/12 ombros, 23/24 quadris
-L_SH, R_SH, L_HIP, R_HIP = 11, 12, 23, 24
+# índices MediaPipe: 11/12 ombros, 23/24 quadris, 25/26 joelhos
+L_SH, R_SH, L_HIP, R_HIP, L_KNEE, R_KNEE = 11, 12, 23, 24, 25, 26
 
 
 def ensure_model() -> Path:
@@ -46,5 +46,8 @@ class PoseDetector:
             sh = ((lms[L_SH].x + lms[R_SH].x) / 2, (lms[L_SH].y + lms[R_SH].y) / 2)
             hp = ((lms[L_HIP].x + lms[R_HIP].x) / 2, (lms[L_HIP].y + lms[R_HIP].y) / 2)
             vis = min(lms[i].visibility or 0 for i in (L_SH, R_SH, L_HIP, R_HIP))
-            out.append(Pose(sh, hp, float(vis)))
+            knee = None
+            if min(lms[i].visibility or 0 for i in (L_KNEE, R_KNEE)) >= 0.5:
+                knee = ((lms[L_KNEE].x + lms[R_KNEE].x) / 2, (lms[L_KNEE].y + lms[R_KNEE].y) / 2)
+            out.append(Pose(sh, hp, float(vis), knee))
         return out

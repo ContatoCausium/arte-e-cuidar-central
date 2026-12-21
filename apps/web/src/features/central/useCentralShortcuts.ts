@@ -19,7 +19,7 @@ export function useCentralShortcuts(opts: Opts) {
     const onKey = (e: KeyboardEvent) => {
       const o = ref.current;
       if (!o.enabled || e.repeat || e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
-      if (/^[1-5]$/.test(e.key)) o.onAction(Number(e.key));
+      if (/^[1-6]$/.test(e.key)) o.onAction(Number(e.key));
       else if (e.key === 'j' || e.key === 'J' || e.key === 'ArrowDown') o.onMove(1);
       else if (e.key === 'k' || e.key === 'K' || e.key === 'ArrowUp') o.onMove(-1);
       else if (e.key === 'n' || e.key === 'N') o.onNote();

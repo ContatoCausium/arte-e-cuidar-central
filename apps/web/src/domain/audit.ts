@@ -1,17 +1,19 @@
+import { roomById } from './seed';
 import type { User } from './access';
 import type { Device } from './devices';
 import type { Registry } from './registry';
 import type { Change } from './settings';
+import type { FallReview } from './falls';
 import type { Incident } from './types';
 
 /**
  * Auditoria (PRD §6.8): só leitura, juntando o histórico de cada módulo.
  * Nunca carrega segredo, senha ou imagem. Em produção vira tabela append-only no Postgres.
  */
-export type AuditArea = 'acesso' | 'sessao' | 'cadastro' | 'dispositivo' | 'alerta' | 'config' | 'exportacao';
+export type AuditArea = 'acesso' | 'sessao' | 'cadastro' | 'dispositivo' | 'alerta' | 'queda' | 'config' | 'exportacao';
 export const AREA_LABEL: Record<AuditArea, string> = {
   acesso: 'Usuários e acessos', sessao: 'Entradas e sessões', cadastro: 'Cadastro', dispositivo: 'Câmeras e edge',
-  alerta: 'Alertas da Central', config: 'Configurações', exportacao: 'Exportações',
+  alerta: 'Alertas da Central', queda: 'Revisões de queda', config: 'Configurações', exportacao: 'Exportações',
 };
 
 export interface AuditEntry {
@@ -35,7 +37,14 @@ export function seedSessions(now: number): AuditEntry[] {
   ];
 }
 
-export function collectAudit(src: { users: User[]; registry: Registry; devices: Device[]; incidents: Incident[]; settings: Change[]; extra: AuditEntry[] }): AuditEntry[] {
+/** Mudança de configuração que vale só para uma unidade aparece na auditoria dela. */
+function unitOfChange(key: string): string | null {
+  const [kind, id] = key.split(':');
+  if (kind === 'rounds' || kind === 'observation') return id;
+  return kind === 'bed_edge' ? roomById(id).unitId || null : null;
+}
+
+export function collectAudit(src: { users: User[]; registry: Registry; devices: Device[]; incidents: Incident[]; settings: Change[]; falls?: FallReview[]; extra: AuditEntry[] }): AuditEntry[] {
   const out: AuditEntry[] = [...src.extra];
   for (const u of src.users) u.history.forEach((h, i) => out.push({ id: `usr-${u.id}-${i}`, at: h.at, actor: h.actor, area: 'acesso', entity: u.name, unitId: null, text: h.text }));
   for (const u of src.registry.units) u.history.forEach((h, i) => out.push({ id: `unit-${u.id}-${i}`, at: h.at, actor: h.actor, area: 'cadastro', entity: u.name, unitId: u.id, text: h.text }));
@@ -45,8 +54,9 @@ export function collectAudit(src: { users: User[]; registry: Registry; devices: 
     if (t.kind === 'shown') return; // exibição na fila não é ação de pessoa
     out.push({ id: `inc-${inc.id}-${i}`, at: t.at, actor: t.actor, area: 'alerta', entity: inc.id, unitId: inc.unitId, text: t.text, detail: t.note });
   });
+  for (const f of src.falls ?? []) f.history.forEach((h, i) => out.push({ id: `fall-${f.id}-${i}`, at: h.at, actor: h.actor, area: 'queda', entity: f.id, unitId: f.unitId, text: h.text }));
   src.settings.forEach((c, i) => out.push({
-    id: `cfg-${i}`, at: c.at, actor: c.actor, area: 'config', entity: c.label, unitId: c.key.startsWith('rounds:') ? c.key.slice(7) : null,
+    id: `cfg-${i}`, at: c.at, actor: c.actor, area: 'config', entity: c.label, unitId: unitOfChange(c.key),
     text: `${c.from} → ${c.to}`, detail: c.reason + (c.validFrom > c.at + MIN ? ` · vale a partir de ${new Date(c.validFrom).toLocaleDateString('pt-BR')}` : ''),
   }));
   return out.sort((a, b) => b.at - a.at);

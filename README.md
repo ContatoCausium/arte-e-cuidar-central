@@ -38,6 +38,10 @@ Prévia publicada: https://contatocausium.github.io/arte-e-cuidar-central/ (bran
 - **Visão da rede** (`/`): indicadores com denominador e comparação, atenções, eventos por hora, tempo até assumir (mediana e P95) e tabela por unidade.
 - **Entrar** (`/entrar`): e-mail e senha com erro que não revela se o e-mail existe, recuperação de senha com resposta única, perfis de laboratório.
 - **Unidades e residentes** (`/unidades`): unidades com ambientes, leitos e câmeras; residentes com dados mínimos, busca, filtros e paginação; troca de quarto por vigência; desativação com motivo, sem apagar histórico; banheiro bloqueado; permissões por perfil e unidade (`src/domain/registry.ts`, `src/domain/access.ts`).
+- **Replay com boneco** (na Central): 15 s antes e depois do alerta, só com os pontos do corpo (`src/domain/replay.ts`). No laboratório o movimento é sintético; alerta real só terá replay quando o agente enviar os pontos.
+- **Quedas e revisões** (`/quedas`): revisão feita pela equipe da casa, lesão informada por uma pessoa, notificação à vigilância registrada (o sistema não envia), ações combinadas e quedas repetidas no ambiente (`src/domain/falls.ts`). Ainda só em memória, sem tabela no banco.
+- **Antes e depois** (`/antes-e-depois`): fase só de observação comparada com a Central ativa, com tamanho da amostra (`src/domain/impact.ts`). A Central registra quando a equipe chegou ao ambiente.
+- **Aviso de quem está se levantando**: pessoa sentada na beira da cama, ligado por quarto em Configurações.
 - Máquina de estados do incidente com controle de concorrência otimista (`src/domain/incidentMachine.ts`) e testes.
 - Simulador de eventos sintéticos no navegador (será substituído pela ingestão autenticada da API).
 

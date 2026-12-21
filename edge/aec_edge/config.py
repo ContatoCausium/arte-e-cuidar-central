@@ -28,6 +28,7 @@ class Camera:
     fps: int = 5
     environment: str | None = None
     zones: list | None = None
+    bed_edge: bool = False
 
     def rtsp_url(self, user: str, password: str) -> str:
         return f"rtsp://{quote(user, safe='')}:{quote(password, safe='')}@{self.host}:{self.port}{self.path}"
@@ -53,7 +54,8 @@ def load_cameras(path: str | Path) -> list[Camera]:
     for c in data.get("cameras", []):
         cams.append(Camera(code=c["code"], host=c["host"], port=int(c["port"]), path=c["path"],
                            credential=c["credential"], fps=int(c.get("fps") or 5),
-                           environment=c.get("environment"), zones=c.get("zones")))
+                           environment=c.get("environment"), zones=c.get("zones"),
+                           bed_edge=c.get("bed_edge") is True))
     if not cams:
         raise SystemExit("Nenhuma câmera no arquivo.")
     return cams

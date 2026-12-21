@@ -3,7 +3,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const SEVERITY: Record<string, string> = {
-  fall: 'critical', person_on_floor: 'critical', bed_stand: 'high', bed_exit: 'high', no_motion: 'medium',
+  fall: 'critical', person_on_floor: 'critical', bed_stand: 'high', bed_exit: 'high', bed_edge: 'high', no_motion: 'medium',
   camera_unstable: 'low', camera_offline: 'medium', low_quality: 'low', gateway_offline: 'high', service_degraded: 'medium',
 };
 const HEALTH = new Set(['online', 'unstable', 'offline', 'unknown']);

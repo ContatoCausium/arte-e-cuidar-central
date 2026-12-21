@@ -5,6 +5,7 @@ import { AREA_LABEL, PERIOD_MS, collectAudit, seedSessions, toCsv, type AuditAre
 import { fmtTime } from '../../lib/format';
 import { useAuth, useUser } from '../../state/auth';
 import { useDevices } from '../../state/devices';
+import { useFalls } from '../../state/falls';
 import { useIncidents } from '../../state/incidents';
 import { useRegistry } from '../../state/registry';
 import { useSettings } from '../../state/settings';
@@ -28,6 +29,7 @@ export function AuditPage() {
   const { devices } = useDevices();
   const { incidents, now } = useIncidents();
   const { settings } = useSettings();
+  const { falls } = useFalls();
   const { toast, show } = useToast();
   const [seedAt] = useState(now);
   const [exports, setExports] = useState<AuditEntry[]>([]);
@@ -40,8 +42,8 @@ export function AuditPage() {
 
   const all = useMemo(() => collectAudit({
     users, registry: { units: reg.units, envs: reg.envs, residents: reg.residents }, devices, incidents,
-    settings: settings.history, extra: [...seedSessions(seedAt), ...exports],
-  }).filter((e) => e.unitId === null ? user.unitIds === null : canSeeUnit(user, e.unitId)), [users, reg.units, reg.envs, reg.residents, devices, incidents, settings.history, seedAt, exports, user]);
+    settings: settings.history, falls, extra: [...seedSessions(seedAt), ...exports],
+  }).filter((e) => e.unitId === null ? user.unitIds === null : canSeeUnit(user, e.unitId)), [users, reg.units, reg.envs, reg.residents, devices, incidents, settings.history, falls, seedAt, exports, user]);
 
   const actors = useMemo(() => [...new Set(all.map((e) => e.actor))].sort((a, b) => a.localeCompare(b, 'pt-BR')), [all]);
   const units = reg.units.filter((u) => canSeeUnit(user, u.id));

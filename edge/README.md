@@ -26,6 +26,12 @@ pip install -e .
 
 Para testar só a detecção numa foto: `aec-edge foto imagem.jpg`.
 
+## Aviso de quem está se levantando
+
+Vem **desligado**. Para ligar numa câmera, coloque `"bed_edge": true` na câmera dentro do `cameras.json` (ela precisa ter a zona da cama marcada no app).
+O alerta sai quando o tronco está em pé, o quadril está na cama e os joelhos estão para fora por 3 s. Com os joelhos cobertos ou fora da imagem, não há alerta.
+Precisa ser calibrado com atores no quarto de teste antes de qualquer uso, e o servidor precisa da migração `20261221230000_arrive_and_bed_edge.sql` e da função `edge-ingest` atualizadas.
+
 ## Endereço do vídeo Intelbras
 
 `rtsp://<usuário>:<senha>@<ip>:554/cam/realmonitor?channel=<canal>&subtype=1`

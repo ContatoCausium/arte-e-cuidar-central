@@ -49,7 +49,7 @@ class CameraWorker(threading.Thread):
         self.last_frame: float | None = None
         self.fps_measured: float | None = None
         beds = [z["rect"] for z in (cam.zones or []) if z.get("kind") == "cama"]
-        self.tracker = Tracker(bed_zones=beds)
+        self.tracker = Tracker(bed_zones=beds, bed_edge=cam.bed_edge)
 
     def health(self) -> dict:
         now = time.time()

@@ -8,10 +8,10 @@ export type IncidentStatus =
   | 'false_alarm'
   | 'resolved';
 
-export type ActionKind = 'assign' | 'confirm' | 'false_alarm' | 'escalate' | 'resolve' | 'note' | 'call' | 'reassign';
+export type ActionKind = 'assign' | 'confirm' | 'false_alarm' | 'escalate' | 'resolve' | 'note' | 'call' | 'reassign' | 'arrive';
 
 export type EventType =
-  | 'fall' | 'person_on_floor' | 'bed_stand' | 'bed_exit' | 'no_motion'
+  | 'fall' | 'person_on_floor' | 'bed_stand' | 'bed_exit' | 'bed_edge' | 'no_motion'
   | 'camera_unstable' | 'camera_offline' | 'low_quality' | 'gateway_offline' | 'service_degraded';
 
 export interface Unit {

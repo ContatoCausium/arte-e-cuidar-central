@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyAction, canApply, TransitionError } from '../incidentMachine';
+import { applyAction, canApply, milestones, TransitionError } from '../incidentMachine';
 import { rng, synthIncident } from '../simulator';
 
 const base = () => synthIncident(rng(1), 1_000, 'fall');
@@ -26,6 +26,21 @@ describe('máquina de estados do incidente', () => {
     expect(inc.status).toBe('confirmed');
     inc = act(inc, 'escalate', 'Ana', 'Falou com Bia');
     expect(inc.status).toBe('escalated');
+  });
+
+  it('chegada da equipe só depois de acionar, uma vez, sem mudar o estado', () => {
+    let inc = act(act(base(), 'assign'), 'confirm');
+    expect(milestones(inc)).toEqual({ assigned: 1, called: null, arrived: null });
+    expect(canApply(inc, 'arrive', 'Ana')).toMatchObject({ ok: false });
+    inc = act(act(inc, 'escalate', 'Ana', 'Falou com Bia'), 'arrive');
+    expect(inc.status).toBe('escalated');
+    expect(milestones(inc).arrived).toBe(1);
+    expect(() => act(inc, 'arrive')).toThrow('já foi registrada');
+  });
+
+  it('aviso de quem se levanta só aparece em quarto ligado', () => {
+    for (let i = 0; i < 30; i++) expect(synthIncident(rng(i), 0, 'bed_edge', ['r-us-03']).roomId).toBe('r-us-03');
+    expect(synthIncident(rng(1), 0, 'bed_edge', []).type).toBe('bed_exit');
   });
 
   it('acionamento por precaução antes de confirmar é permitido', () => {

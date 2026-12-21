@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 
 /**
  * Imagem de câmera SIMULADA: cena desenhada em SVG, sem nenhuma pessoa real.
@@ -7,8 +7,8 @@ import { useEffect, useId, useState } from 'react';
  */
 export type SceneKind = 'quarto' | 'corredor' | 'convivencia' | 'outro' | 'banheiro';
 export type FeedState = 'live' | 'frozen' | 'nosignal';
-export type SceneEvent = 'fall' | 'person_on_floor' | 'bed_stand' | 'bed_exit' | 'no_motion' | null;
-const EVENT_ARIA: Record<Exclude<SceneEvent, null>, string> = { fall: 'pessoa caída no chão', person_on_floor: 'pessoa sentada no chão', bed_stand: 'pessoa em pé sobre a cama', bed_exit: 'pessoa saindo do leito', no_motion: 'pessoa parada' };
+export type SceneEvent = 'fall' | 'person_on_floor' | 'bed_stand' | 'bed_exit' | 'bed_edge' | 'no_motion' | null;
+const EVENT_ARIA: Record<Exclude<SceneEvent, null>, string> = { fall: 'pessoa caída no chão', person_on_floor: 'pessoa sentada no chão', bed_stand: 'pessoa em pé sobre a cama', bed_exit: 'pessoa em pé ao lado do leito', bed_edge: 'pessoa sentada na beira da cama', no_motion: 'pessoa parada' };
 
 const W = 640;
 const H = 360;
@@ -52,7 +52,7 @@ function stamp(t: number) {
   return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
 }
 
-export function CameraView({ code, kind, state = 'live', at, event = null, score, label, size = 'md', note }: {
+export function CameraView({ code, kind, state = 'live', at, event = null, score, label, size = 'md', note, replay }: {
   code: string;
   kind: SceneKind;
   state?: FeedState;
@@ -64,6 +64,8 @@ export function CameraView({ code, kind, state = 'live', at, event = null, score
   label?: string;
   size?: 'sm' | 'md' | 'lg';
   note?: string;
+  /** Boneco do replay, em coordenadas da cena (640 × 360), no lugar da pessoa desenhada. */
+  replay?: ReactNode;
 }) {
   const live = state === 'live' && at === undefined;
   const now = useClock(live);
@@ -72,10 +74,10 @@ export function CameraView({ code, kind, state = 'live', at, event = null, score
   const uid = useId().replace(/:/g, '');
   const h = hash(code);
   const mirror = sceneMirrored(code, kind);
-  const sleeping = night && kind === 'quarto' && !event;
+  const sleeping = night && kind === 'quarto' && !event && !replay;
   const aria = kind === 'banheiro'
     ? 'Banheiro: sem câmera por privacidade'
-    : `Imagem simulada da câmera ${code}${state === 'frozen' ? ', último quadro antes de perder a imagem' : state === 'nosignal' ? ', sem sinal' : ''}${event ? `, ${EVENT_ARIA[event]}` : ''}`;
+    : `${replay ? 'Replay com boneco' : 'Imagem simulada'} da câmera ${code}${state === 'frozen' ? ', último quadro antes de perder a imagem' : state === 'nosignal' ? ', sem sinal' : ''}${event ? `, ${EVENT_ARIA[event]}` : ''}`;
 
   if (kind === 'banheiro') {
     return (
@@ -108,8 +110,9 @@ export function CameraView({ code, kind, state = 'live', at, event = null, score
           </defs>
           <g transform={mirror ? `translate(${W} 0) scale(-1 1)` : undefined}>
             {kind === 'corredor' ? <Corridor night={night} /> : kind === 'convivencia' ? <Lounge night={night} h={h} /> : <Room night={night} h={h} sleeping={sleeping} />}
-            {!event && state === 'live' && !night && <Ambient kind={kind} h={h} />}
+            {!event && !replay && state === 'live' && !night && <Ambient kind={kind} h={h} />}
             {event && <Figure event={event} kind={kind} />}
+            {replay && <><rect width={W} height={H} fill="#101815" opacity=".5" />{replay}</>}
             {event && score !== undefined && <ModelBox event={event} kind={kind} score={score} mirror={mirror} />}
           </g>
           <rect width={W} height={H} fill={`url(#l${uid})`} />
@@ -302,7 +305,8 @@ function spot(event: Exclude<SceneEvent, null>, kind: SceneKind) {
   if (event === 'fall') return { x: 250, y: 286, w: 160, h: 46 };
   if (event === 'person_on_floor') return { x: 300, y: 262, w: 70, h: 64 };
   if (event === 'bed_stand') return { x: 336, y: 108, w: 44, h: 112 };
-  if (event === 'bed_exit') return { x: 380, y: 196, w: 58, h: 96 };
+  if (event === 'bed_exit') return { x: 392, y: 212, w: 46, h: 112 };
+  if (event === 'bed_edge') return { x: 380, y: 196, w: 58, h: 96 };
   return kind === 'convivencia' ? { x: 96, y: 196, w: 50, h: 86 } : { x: 430, y: 206, w: 46, h: 104 };
 }
 
@@ -342,7 +346,7 @@ function Figure({ event, kind }: { event: Exclude<SceneEvent, null>; kind: Scene
       </g>
     );
   }
-  if (event === 'bed_exit') {
+  if (event === 'bed_edge') {
     // sentada na beira da cama, pernas para fora
     return (
       <g className="cam__fig">
@@ -353,7 +357,7 @@ function Figure({ event, kind }: { event: Exclude<SceneEvent, null>; kind: Scene
       </g>
     );
   }
-  // em pé, parada
+  // em pé: parada, ou já fora do leito
   return (
     <g className="cam__fig">
       <ellipse cx={s.x + s.w / 2} cy={s.y + s.h} rx={s.w / 2} ry="5" fill="#000" opacity=".18" />
