@@ -1,0 +1,35 @@
+# Mantém a cópia privada usada pela Vercel (FilipiWanderley/arte-e-cuidar-central)
+# em dia com o repositório principal. Só roda dentro da cópia.
+# Faz merge (sem reescrever histórico): o conteúdo do principal sempre prevalece.
+name: Sincronizar com o repositório principal
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    if: github.repository == 'FilipiWanderley/arte-e-cuidar-central'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Trazer main do repositório principal
+        run: |
+          git config user.name "sync-bot"
+          git config user.email "sync-bot@users.noreply.github.com"
+          git remote add upstream https://github.com/ContatoCausium/arte-e-cuidar-central.git
+          git fetch upstream main
+          if git diff --quiet HEAD upstream/main; then
+            echo "Já está igual."
+            exit 0
+          fi
+          git merge --no-commit --allow-unrelated-histories -s ours upstream/main || true
+          git read-tree -u --reset upstream/main
+          git commit -m "Sincroniza com ContatoCausium/arte-e-cuidar-central"
+          git push origin HEAD:main
