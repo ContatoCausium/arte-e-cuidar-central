@@ -19,6 +19,19 @@ function hash(s: string) {
   return h >>> 0;
 }
 
+/** A cena é espelhada em metade das câmeras para não parecerem todas iguais. */
+// eslint-disable-next-line react-refresh/only-export-components
+export const sceneMirrored = (code: string, kind: SceneKind) => kind !== 'corredor' && (hash(code) & 1) === 1;
+/** Camas da cena desenhada (coordenadas 0–1), para sugerir as zonas iniciais. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function sceneBeds(code: string, kind: SceneKind): [number, number, number, number][] {
+  if (kind !== 'quarto') return [];
+  const h = hash(code);
+  const beds: [number, number, number, number][] = [[212 / 640, 184 / 360, 230 / 640, 70 / 360]];
+  if ((h >> 3) % 3 === 0) beds.push([34 / 640, 260 / 360, 230 / 640, 72 / 360]);
+  return sceneMirrored(code, kind) ? beds.map(([x, y, w, hh]) => [1 - x - w, y, w, hh]) : beds;
+}
+
 /** Hora local de Brasília (UTC−3) para decidir modo noturno infravermelho. */
 const brtHour = (t: number) => new Date(t - 3 * 3_600_000).getUTCHours();
 const isNight = (t: number) => { const h = brtHour(t); return h >= 19 || h < 6; };
@@ -58,7 +71,7 @@ export function CameraView({ code, kind, state = 'live', at, event = null, score
   const night = isNight(t);
   const uid = useId().replace(/:/g, '');
   const h = hash(code);
-  const mirror = kind !== 'corredor' && (h & 1) === 1;
+  const mirror = sceneMirrored(code, kind);
   const sleeping = night && kind === 'quarto' && !event;
   const aria = kind === 'banheiro'
     ? 'Banheiro: sem câmera por privacidade'

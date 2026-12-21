@@ -1,4 +1,5 @@
-import { CaretLeft, CaretRight } from '@phosphor-icons/react';
+import { CaretLeft, CaretRight, DownloadSimple } from '@phosphor-icons/react';
+import { downloadCsv } from '../../lib/download';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { canEdit, canSeeUnit } from '../../domain/access';
@@ -55,6 +56,18 @@ export function RoundsPage() {
   const conform = assessed.length ? assessed.filter((n) => verdict(n, start, params(n.unitId)) === 'ok').length / assessed.length : null;
 
   const unitName = (id: string) => reg.units.find((u) => u.id === id)?.name ?? id;
+  const canExport = ['owner', 'admin', 'gestor', 'supervisor', 'auditor'].includes(user.role);
+  const exportNight = () => {
+    downloadCsv(`rondas-${fmtDate(start).split('/').reverse().join('-')}.csv`,
+      ['noite', 'unidade', 'ambiente', 'passagens_observadas', 'passagens_confirmadas', 'esperadas', 'maior_intervalo_min', 'cobertura_pct', 'resultado'],
+      shown.map((n) => {
+        const p = params(n.unitId);
+        const li = longestInterval(n, start);
+        return [fmtDate(start), unitName(n.unitId), n.envName, valid(n).length, n.passages.filter((x) => x.validation === 'confirmada').length,
+          p.expected ?? 'sem parâmetro', valid(n).length ? Math.round(li.ms / 60000) : '', Math.round(coverage(n, start) * 100), VERDICT[verdict(n, start, p)].label];
+      }));
+    show(`Resumo da noite exportado: ${shown.length} ambientes, sem nomes de residentes nem de colaboradores.`);
+  };
   const grouped = units.filter((u) => unit === 'all' || u.id === unit).map((u) => ({ u, rows: shown.filter((n) => n.unitId === u.id) })).filter((g) => g.rows.length);
   const selected = shown.find((n) => n.envId === open);
   const end = windowEnd(start);
@@ -77,6 +90,7 @@ export function RoundsPage() {
             <option value="all">Todas as unidades</option>
             {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
+          {canExport && <button className="btn btn--secondary" onClick={exportNight}><DownloadSimple size={16} aria-hidden="true" />Exportar resumo</button>}
         </div>
       </header>
 

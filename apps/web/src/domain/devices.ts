@@ -41,7 +41,19 @@ export interface Device {
   maintenance: Maintenance | null;
   installedAt: number | null;
   history: { at: number; actor: string; text: string }[];
+  /** Zonas desenhadas sobre a imagem (0–1). Ausente = ainda não revisadas. */
+  zones?: Zone[];
 }
+
+export type ZoneKind = 'cama' | 'piso' | 'porta' | 'exclusao';
+export interface Zone { id: string; kind: ZoneKind; label: string; rect: [number, number, number, number] }
+export const ZONE_LABEL: Record<ZoneKind, string> = { cama: 'Cama', piso: 'Área de piso', porta: 'Porta', exclusao: 'Área ignorada' };
+export const ZONE_HINT: Record<ZoneKind, string> = {
+  cama: 'Usada para saída do leito e pessoa em pé sobre o leito.',
+  piso: 'Usada para pessoa no chão e possível queda.',
+  porta: 'Usada para contar passagens de ronda.',
+  exclusao: 'O modelo ignora o que acontece aqui (ex.: TV, janela, espelho).',
+};
 
 export const HEALTH_LABEL: Record<Health, string> = {
   online: 'Com imagem', unstable: 'Instável', offline: 'Sem imagem', unknown: 'Sem dados',

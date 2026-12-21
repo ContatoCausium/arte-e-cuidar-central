@@ -1,7 +1,7 @@
 import { Copy, Warning } from '@phosphor-icons/react';
 import { useEffect, useId, useRef, useState } from 'react';
 
-export interface Credential { id: string; name: string; scope: string; prefix: string; createdAt: number; lastUsedAt: number | null; revoked: boolean }
+export interface Credential { id: string; name: string; scope: string; prefix: string; createdAt: number; expiresAt: number; lastUsedAt: number | null; revoked: boolean }
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
 /** Segredo de laboratório. Só existe em memória e some quando o diálogo fecha. */
@@ -16,6 +16,7 @@ export function CredentialDialog({ onClose, onCreate }: { onClose: () => void; o
   const id = useId();
   const [name, setName] = useState('');
   const [unit, setUnit] = useState('u-leste');
+  const [days, setDays] = useState(90);
   const [err, setErr] = useState<string | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -44,7 +45,7 @@ export function CredentialDialog({ onClose, onCreate }: { onClose: () => void; o
           e.preventDefault();
           if (name.trim().length < 3) return setErr('Dê um nome para saber de onde vem, por exemplo "Edge Unidade Leste".');
           const s = labSecret();
-          onCreate({ id: `crd-${Date.now()}`, name: name.trim(), scope: `Enviar detecções · ${unit}`, prefix: s.slice(0, 12), createdAt: Date.now(), lastUsedAt: null, revoked: false });
+          onCreate({ id: `crd-${Date.now()}`, name: name.trim(), scope: `Enviar detecções · ${unit}`, prefix: s.slice(0, 12), createdAt: Date.now(), expiresAt: Date.now() + days * 864e5, lastUsedAt: null, revoked: false });
           setSecret(s);
         }}>
           <div className="field">
@@ -58,6 +59,13 @@ export function CredentialDialog({ onClose, onCreate }: { onClose: () => void; o
               <option value="u-norte">Unidade Norte</option><option value="u-sul">Unidade Sul</option><option value="u-leste">Unidade Leste</option><option value="u-oeste">Unidade Oeste</option>
             </select>
             <p className="field__hint">A credencial só envia detecções desta unidade. Não lê nada.</p>
+          </div>
+          <div className="field">
+            <label htmlFor={`${id}-v`}>Validade</label>
+            <select id={`${id}-v`} className="input" value={days} onChange={(e) => setDays(Number(e.target.value))}>
+              <option value={30}>30 dias</option><option value={90}>90 dias</option><option value={180}>180 dias</option>
+            </select>
+            <p className="field__hint">Depois disso o edge para de enviar. Troque antes de vencer.</p>
           </div>
           <div className="modal__actions">
             <button type="button" className="btn btn--secondary" onClick={onClose}>Cancelar</button>

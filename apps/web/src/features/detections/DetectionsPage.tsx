@@ -33,8 +33,8 @@ export function DetectionsPage() {
   const [models] = useState(() => seedModels(seedAt));
   const [policies, setPolicies] = useState<Policy[]>(() => seedPolicies(seedAt));
   const [creds, setCreds] = useState<Credential[]>(() => [
-    { id: 'crd-1', name: 'Edge Unidade Norte', scope: 'Enviar detecções · u-norte', prefix: 'aec_lab_7Kq2', createdAt: seedAt - 12 * 864e5, lastUsedAt: seedAt - 40_000, revoked: false },
-    { id: 'crd-2', name: 'Edge Unidade Sul', scope: 'Enviar detecções · u-sul', prefix: 'aec_lab_Pz81', createdAt: seedAt - 12 * 864e5, lastUsedAt: seedAt - 95_000, revoked: false },
+    { id: 'crd-1', name: 'Edge Unidade Norte', scope: 'Enviar detecções · u-norte', prefix: 'aec_lab_7Kq2', createdAt: seedAt - 12 * 864e5, expiresAt: seedAt + 78 * 864e5, lastUsedAt: seedAt - 40_000, revoked: false },
+    { id: 'crd-2', name: 'Edge Unidade Sul', scope: 'Enviar detecções · u-sul', prefix: 'aec_lab_Pz81', createdAt: seedAt - 84 * 864e5, expiresAt: seedAt + 6 * 864e5, lastUsedAt: seedAt - 95_000, revoked: false },
   ]);
   const [tab, setTab] = useState<Tab>('detections');
   const [unit, setUnit] = useState('all');
@@ -239,7 +239,7 @@ export function DetectionsPage() {
           <div className="toolbar toolbar--after-tabs"><p className="small">Credenciais que o edge usa para enviar detecções. O segredo aparece uma única vez, na criação.</p></div>
           <div className="table-wrap">
             <table className="table table--rows">
-              <thead><tr><th scope="col">Credencial</th><th scope="col">Permissão</th><th scope="col">Identificador</th><th scope="col">Criada</th><th scope="col">Último uso</th><th scope="col"><span className="sr-only">Ações</span></th></tr></thead>
+              <thead><tr><th scope="col">Credencial</th><th scope="col">Permissão</th><th scope="col">Identificador</th><th scope="col">Criada</th><th scope="col">Validade</th><th scope="col">Último uso</th><th scope="col"><span className="sr-only">Ações</span></th></tr></thead>
               <tbody>
                 {creds.map((c) => (
                   <tr key={c.id}>
@@ -247,6 +247,7 @@ export function DetectionsPage() {
                     <td>{c.scope}</td>
                     <td><span className="id">{c.prefix}…</span></td>
                     <td className="num">{fmtDate(c.createdAt)}</td>
+                    <td>{c.revoked ? <span className="muted">—</span> : <Validity at={c.expiresAt} now={now} />}</td>
                     <td>{c.revoked ? <State tone="neutral">Revogada</State> : c.lastUsedAt ? fmtAgo(c.lastUsedAt, now) : <span className="muted">Nunca</span>}</td>
                     <td className="r">{!c.revoked && <button className="btn btn--quiet btn--sm" onClick={() => { setCreds((all) => all.map((x) => x.id === c.id ? { ...x, revoked: true } : x)); show(`${c.name}: credencial revogada. O edge deixa de enviar até receber outra.`); }}>Revogar</button>}</td>
                   </tr>
@@ -282,6 +283,12 @@ export function Score({ value, min }: { value: number; min: number | null }) {
       <span className="num">{value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
     </span>
   );
+}
+
+function Validity({ at, now }: { at: number; now: number }) {
+  const days = Math.ceil((at - now) / 864e5);
+  if (days <= 0) return <State tone="bad">Vencida em {fmtDate(at)}</State>;
+  return <State tone={days <= 14 ? 'warn' : 'ok'}>{days <= 14 ? `Vence em ${days} dia${days > 1 ? 's' : ''}` : `Até ${fmtDate(at)}`}</State>;
 }
 
 function Fig({ label, value, of, note, tone, active, onClick }: { label: string; value: number; of?: number; note?: string; tone?: 'warn' | 'bad'; active: boolean; onClick: () => void }) {

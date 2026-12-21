@@ -10,6 +10,8 @@ import { useDevices } from '../../state/devices';
 import { useIncidents } from '../../state/incidents';
 import { useRegistry } from '../../state/registry';
 import { DeviceFeed } from './DeviceFeed';
+import { ZoneEditor } from './ZoneEditor';
+import type { SceneKind } from '../../components/CameraView';
 import { HealthState, HourStrip } from './health';
 
 const HOUR = 3_600_000;
@@ -17,7 +19,7 @@ const HOUR = 3_600_000;
 export function DeviceDrawer({ device: d, onClose, onSaved }: { device: Device; onClose: () => void; onSaved: (m: string) => void }) {
   const user = useUser();
   const reg = useRegistry();
-  const { devices, setMaintenance, log } = useDevices();
+  const { devices, setMaintenance, log, setZones } = useDevices();
   const { now, injectEvent } = useIncidents();
   const [planning, setPlanning] = useState(false);
   const env = reg.envs.find((e) => e.id === d.envId);
@@ -86,6 +88,13 @@ export function DeviceDrawer({ device: d, onClose, onSaved }: { device: Device; 
           <div><dt>Heartbeat</dt><dd>{d.lastHeartbeatAt ? fmtAgo(d.lastHeartbeatAt, now) : 'Nunca'}</dd></div>
           <div><dt>Ambiente</dt><dd>{env?.name ?? '—'}</dd></div>
         </dl>
+      )}
+
+      {d.kind === 'CAMERA' && env && env.kind !== 'banheiro' && (
+        <section className="dsec" aria-labelledby="zn-t">
+          <h3 id="zn-t" className="section-title">Zonas da imagem</h3>
+          <ZoneEditor key={d.id} d={d} kind={env.kind as SceneKind} editable={editable} onSave={(z) => { setZones(d.id, z, user.name); onSaved('Zonas salvas. As próximas detecções já usam as áreas novas.'); }} />
+        </section>
       )}
 
       <section className="dsec" aria-labelledby="ep-t">

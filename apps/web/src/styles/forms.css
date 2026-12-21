@@ -530,3 +530,31 @@ a.me__who:hover strong { text-decoration: underline; text-underline-offset: 3px;
 .health__bar { grid-area: bar; }
 .health__val { grid-area: val; }
 .health__w { grid-area: w; }
+/* zonas */
+.zones { display: grid; gap: 10px; }
+.zones__stage { position: relative; border-radius: var(--r-md); overflow: hidden; touch-action: none; }
+.zones__svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.zone rect:first-child { fill: currentColor; fill-opacity: .14; stroke: currentColor; stroke-width: 2; pointer-events: none; }
+.zones__stage.is-editing .zone rect:first-child { pointer-events: all; cursor: move; }
+.zone.is-sel rect:first-child { fill-opacity: .26; stroke-width: 3; }
+.zone rect:first-child:focus-visible { outline: none; stroke: #fff; stroke-width: 3; }
+.zone--cama { color: #5ed3bf; }
+.zone--piso { color: #f2c46b; }
+.zone--porta { color: #8fb3ff; }
+.zone--exclusao { color: #c9c9c9; }
+.zone--exclusao rect:first-child { stroke-dasharray: 6 4; }
+.zone__handle { fill: #fff; stroke: #1d1d1b; stroke-width: .3; cursor: nwse-resize; }
+.zones__labels { position: absolute; inset: 0; pointer-events: none; }
+.zone__tag { position: absolute; transform: translateY(-100%); padding: 0 5px; font: 500 10.5px/16px var(--font-sans); color: #1d1d1b; border-radius: 2px 2px 0 0; white-space: nowrap; }
+.zone__tag--cama { background: #5ed3bf; }
+.zone__tag--piso { background: #f2c46b; }
+.zone__tag--porta { background: #8fb3ff; }
+.zone__tag--exclusao { background: #c9c9c9; }
+.zones__bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.zones__bar p { margin: 0; flex: 1 1 220px; }
+.zones__add { display: flex; flex-wrap: wrap; gap: 2px; }
+.zones__sel { display: grid; grid-template-columns: 12px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--sheet); }
+.zone__dot { width: 12px; height: 12px; border-radius: 3px; }
+.zone__dot--cama { background: #5ed3bf; } .zone__dot--piso { background: #f2c46b; } .zone__dot--porta { background: #8fb3ff; } .zone__dot--exclusao { background: #c9c9c9; }
+.cam { width: 100%; } .zones__stage .cam { border-radius: 0; }
+.zone rect:focus { outline: none; }
