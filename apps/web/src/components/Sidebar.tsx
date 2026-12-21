@@ -1,6 +1,8 @@
-import { Buildings, Cpu, Moon, Pulse, ShieldCheck, SquaresFour, UsersThree, VideoCamera } from '@phosphor-icons/react';
+import { Buildings, Cpu, Moon, Pulse, SignOut, SquaresFour, UsersThree, VideoCamera } from '@phosphor-icons/react';
 import { NavLink } from 'react-router-dom';
 import logo from '../assets/arte-e-cuidar-horizontal.svg';
+import { ROLE_LABEL } from '../domain/access';
+import { useAuth, useUser } from '../state/auth';
 import { useIncidents } from '../state/incidents';
 
 const I = { size: 18, weight: 'regular', 'aria-hidden': true } as const;
@@ -8,6 +10,8 @@ const I = { size: 18, weight: 'regular', 'aria-hidden': true } as const;
 /** NavLink marca o item ativo com aria-current="page", que o CSS usa. */
 export function Sidebar() {
   const { incidents } = useIncidents();
+  const user = useUser();
+  const { signOut } = useAuth();
   const criticalOpen = incidents.filter((i) => i.severity === 'critical' && i.status === 'open').length;
   return (
     <nav className="side" aria-label="Principal">
@@ -27,8 +31,11 @@ export function Sidebar() {
       <NavLink to="/deteccoes" className="nav"><Cpu {...I} />Detecções</NavLink>
       <NavLink to="/usuarios" className="nav"><UsersThree {...I} />Usuários e auditoria</NavLink>
       <div className="side__foot">
-        <strong><ShieldCheck size={15} weight="fill" color="var(--brand)" aria-hidden="true" />Governança</strong>
-        <p>A IA sugere eventos; a validação final é humana.</p>
+        <div className="me">
+          <span className="me__initials" aria-hidden="true">{user.name.split(' ').map((p) => p[0]).join('')}</span>
+          <span className="me__who" title={`${user.name} · ${ROLE_LABEL[user.role]}`}><strong>{user.name}</strong><span>{ROLE_LABEL[user.role]}</span></span>
+          <button type="button" className="btn btn--quiet btn--icon" onClick={signOut} aria-label="Sair" title="Sair"><SignOut size={17} aria-hidden="true" /></button>
+        </div>
       </div>
     </nav>
   );

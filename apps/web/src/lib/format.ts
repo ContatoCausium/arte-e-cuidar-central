@@ -22,3 +22,10 @@ export const fmtMinutes = (min: number) => {
   const m = Math.floor(min);
   return `${m}:${String(Math.round((min - m) * 60)).padStart(2, '0')}`;
 };
+
+const dateFmt = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: TZ });
+const dateTimeFmt = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: TZ });
+/** 21/12/2026 */
+export const fmtDate = (ms: number) => dateFmt.format(ms);
+/** 21/12/2026, 09:30 → "21/12/2026 · 09:30" */
+export const fmtDateTime = (ms: number) => dateTimeFmt.format(ms).replace(', ', ' · ');
