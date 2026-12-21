@@ -1,0 +1,25 @@
+[project]
+name = "aec-edge"
+version = "0.1.0"
+description = "Agente local da Central Arte & Cuidar: lê as câmeras na rede da unidade e envia sinais e alertas."
+requires-python = ">=3.10"
+dependencies = [
+  "opencv-python-headless>=4.9",
+  "mediapipe>=0.10.14",
+  "numpy>=1.26",
+  "requests>=2.31",
+  "keyring>=25",
+]
+
+[project.scripts]
+aec-edge = "aec_edge.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["aec_edge"]
