@@ -10,6 +10,7 @@ import { isFinal } from '../../domain/incidentMachine';
 import { SLA_SECONDS, UNITS, roomById, unitById } from '../../domain/seed';
 import { fmtMinutes, fmtNum, fmtWait } from '../../lib/format';
 import { useIncidents } from '../../state/incidents';
+import { useRegistry } from '../../state/registry';
 import { buildHistory, type Period } from './history';
 
 const PERIOD_LABEL: Record<Period, string> = { '24h': 'últimas 24 horas', '7d': 'últimos 7 dias', '30d': 'últimos 30 dias' };
@@ -23,7 +24,10 @@ export function DashboardPage() {
 
   const open = incidents.filter((i) => !isFinal(i.status) && (unit === 'all' || i.unitId === unit));
   const units = unit === 'all' ? h.units : h.units.filter((u) => u.unitId === unit);
-  const residents = units.reduce((a, u) => a + u.residents, 0);
+  const reg = useRegistry();
+  // Residentes vêm do cadastro, não de projeção (PRD §6.2).
+  const activeIn = (unitId: string) => reg.residents.filter((r) => r.unitId === unitId && r.status === 'ativo').length;
+  const residents = units.reduce((a, u) => a + activeIn(u.unitId), 0);
   const p50 = h.daily[h.daily.length - 1].p50;
   const p50Prev = h.daily[h.daily.length - 8].p50;
   const delta = h.total - h.previousTotal;
@@ -153,7 +157,7 @@ export function DashboardPage() {
             {units.map((u) => (
               <tr key={u.unitId}>
                 <td style={{ fontWeight: 500 }}>{u.name}</td>
-                <td className="r">{u.residents}</td>
+                <td className="r">{activeIn(u.unitId)}</td>
                 <td className="r">{u.camerasOnline} de {u.camerasTotal}</td>
                 <td className="r">{u.incidents}</td>
                 <td className="r">{u.p50 === null ? <span className="muted">sem dados</span> : fmtMinutes(u.p50)}</td>

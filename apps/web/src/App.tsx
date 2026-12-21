@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { LabBar } from './components/LabBar';
 import { Sidebar } from './components/Sidebar';
 import { LoginPage } from './features/auth/LoginPage';
@@ -29,12 +29,15 @@ function Shell() {
   );
 }
 
+/** Prévia publicada fora de um servidor (artefato): rotas em memória, sem depender da URL. */
+const Router = import.meta.env.VITE_ROUTER === 'memory' ? MemoryRouter : BrowserRouter;
+
 export default function App() {
   return (
     <AuthProvider>
     <RegistryProvider>
     <IncidentsProvider>
-      <BrowserRouter>
+      <Router>
         <Routes>
           <Route path="entrar" element={<LoginPage />} />
           <Route element={<Shell />}>
@@ -49,7 +52,7 @@ export default function App() {
             <Route path="*" element={<PlannedPage title="Página não encontrada" items={['Use a navegação ao lado para voltar.']} />} />
           </Route>
         </Routes>
-      </BrowserRouter>
+      </Router>
     </IncidentsProvider>
     </RegistryProvider>
     </AuthProvider>
