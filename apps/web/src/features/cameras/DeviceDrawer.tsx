@@ -1,3 +1,4 @@
+import { rtspPreview } from '../../domain/rtsp';
 import { CameraSlash, LockSimple, Wrench } from '../../components/icons';
 import { useId, useState } from 'react';
 import { Drawer, Field } from '../../components/Drawer';
@@ -130,7 +131,9 @@ export function DeviceDrawer({ device: d, onClose, onSaved }: { device: Device; 
           {d.kind === 'CAMERA' && <div><dt>Origem</dt><dd>{d.source ? SOURCE_LABEL[d.source] : '—'}{recorder ? ` · ${recorder.code}, canal ${d.channel}` : ''}</dd></div>}
           {d.kind === 'CAMERA' && <div><dt>Vídeo</dt><dd>{d.codec} · {d.resolution} · {d.fpsTarget} fps</dd></div>}
           <div><dt>Instalação</dt><dd>{d.installedAt ? fmtDate(d.installedAt) : 'Não informada'}</dd></div>
-          <div><dt>Endereço e credenciais</dt><dd className="locked"><LockSimple size={14} weight="fill" aria-hidden="true" />Guardados no edge</dd></div>
+          {d.conn && <div><dt>Endereço do vídeo</dt><dd><code className="rtsp__url">{rtspPreview({ ...d.conn, channel: d.channel ?? 1 })}</code></dd></div>}
+          {d.conn && <div><dt>Credencial no edge</dt><dd className="id">{d.conn.credentialRef}</dd></div>}
+          <div><dt>Usuário e senha</dt><dd className="locked"><LockSimple size={14} weight="fill" aria-hidden="true" />Só no notebook da unidade</dd></div>
         </dl>
       </section>
 

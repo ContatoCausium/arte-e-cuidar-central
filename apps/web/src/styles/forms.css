@@ -718,3 +718,5 @@ a.me__who:hover strong { text-decoration: underline; text-underline-offset: 3px;
 .train__ok svg { color: var(--ok); } .train__bad svg { color: var(--critical); }
 @media (max-width: 900px) { .train__grid, .train__fields { grid-template-columns: 1fr; } .train__alert { font-size: 30px; } }
 @media (max-width: 760px) { .report-page .page__actions { flex-wrap: wrap; width: 100%; } .report-page .page__actions > * { flex: 1 1 100%; min-width: 0 !important; } }
+.rtsp { display: grid; gap: 4px; }
+.rtsp__url { font-family: var(--font-mono); font-size: 12.5px; padding: 8px 10px; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r-sm); overflow-wrap: anywhere; }

@@ -1,3 +1,4 @@
+import { hostError, type VendorPreset } from './rtsp';
 import { ROOMS, UNITS } from './seed';
 import { rng } from './simulator';
 
@@ -41,6 +42,8 @@ export interface Device {
   maintenance: Maintenance | null;
   installedAt: number | null;
   history: { at: number; actor: string; text: string }[];
+  /** Conexão na rede da unidade, sem senha. Ausente nos dados de laboratório. */
+  conn?: { preset: VendorPreset; host: string; rtspPort: number; stream: 'main' | 'sub'; credentialRef: string; customPath?: string };
   /** Zonas desenhadas sobre a imagem (0–1). Ausente = ainda não revisadas. */
   zones?: Zone[];
 }
@@ -141,6 +144,7 @@ export function seedDevices(now = Date.now()): Device[] {
 export interface DeviceInput {
   code: string; unitId: string; envId: string; vendor: string; model: string; firmware: string;
   source: Source; recorderId: string | null; channel: number | null; codec: string; resolution: string; fpsTarget: number;
+  conn?: Device['conn'];
 }
 
 export function validateDevice(devices: Device[], input: DeviceInput, envKind: string | undefined) {
@@ -152,11 +156,18 @@ export function validateDevice(devices: Device[], input: DeviceInput, envKind: s
   if (!input.vendor.trim()) e.vendor = 'Informe o fabricante.';
   if (!input.model.trim()) e.model = 'Informe o modelo.';
   if (input.source === 'RECORDER_CHANNEL') {
-    if (!input.recorderId) e.recorderId = 'Escolha o gravador.';
+    if (!input.recorderId && !input.conn) e.recorderId = 'Escolha o gravador.';
     if (!input.channel || input.channel < 1 || input.channel > 64) e.channel = 'Canal de 1 a 64.';
-    else if (devices.some((d) => d.recorderId === input.recorderId && d.channel === input.channel)) e.channel = 'Este canal já está em uso no gravador.';
+    else if (input.recorderId && devices.some((d) => d.recorderId === input.recorderId && d.channel === input.channel)) e.channel = 'Este canal já está em uso no gravador.';
   }
   if (!(input.fpsTarget >= 1 && input.fpsTarget <= 30)) e.fpsTarget = 'FPS de 1 a 30.';
+  if (input.conn) {
+    const he = hostError(input.conn.host);
+    if (he) e.host = he;
+    if (!(input.conn.rtspPort >= 1 && input.conn.rtspPort <= 65535)) e.rtspPort = 'Porta de 1 a 65535 (padrão 554).';
+    if (!/^[a-z0-9_]{3,40}$/.test(input.conn.credentialRef)) e.credentialRef = 'Use letras minúsculas, números e _ (ex.: gravador_norte).';
+    if (input.conn.preset === 'outro' && !(input.conn.customPath ?? '').trim()) e.customPath = 'Informe o caminho do stream.';
+  }
   return e;
 }
 

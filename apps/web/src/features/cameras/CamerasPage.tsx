@@ -1,4 +1,6 @@
-import { Plus, Wrench } from '../../components/icons';
+import { DownloadSimple, Plus, Wrench } from '../../components/icons';
+import { rtspPath } from '../../domain/rtsp';
+import { downloadText } from '../../lib/download';
 import { useMemo, useState } from 'react';
 import { canEdit, canSeeUnit } from '../../domain/access';
 import { HEALTH_LABEL, KIND_LABEL, SOURCE_LABEL, type Health } from '../../domain/devices';
@@ -27,6 +29,18 @@ export function CamerasPage() {
   const [open, setOpen] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [view, setView] = useState<'mosaic' | 'list'>('mosaic');
+  /** Arquivo para o notebook da unidade: endereços sem senha; a senha é pedida lá, pelo nome da credencial. */
+  const exportEdge = () => {
+    const real = devices.filter((d) => d.kind === 'CAMERA' && d.conn && canSeeUnit(user, d.unitId));
+    if (!real.length) { show('Nenhuma câmera com conexão cadastrada ainda. Cadastre uma em “Nova câmera”.', 'error'); return; }
+    const cameras = real.map((d) => ({
+      code: d.code, unit: d.unitId, environment: reg.envs.find((e) => e.id === d.envId)?.name ?? null,
+      host: d.conn!.host, port: d.conn!.rtspPort, path: rtspPath({ ...d.conn!, channel: d.channel ?? 1 }),
+      credential: d.conn!.credentialRef, fps: d.fpsTarget, zones: d.zones ?? null,
+    }));
+    downloadText('cameras.json', JSON.stringify({ version: 1, generated_at: new Date().toISOString(), cameras }, null, 2));
+    show(`Arquivo com ${cameras.length} câmera${cameras.length > 1 ? 's' : ''} baixado. Copie para a pasta do edge no notebook.`);
+  };
 
   const visible = devices.filter((d) => canSeeUnit(user, d.unitId) && (unit === 'all' || d.unitId === unit));
   const cams = visible.filter((d) => d.kind === 'CAMERA');
@@ -59,6 +73,7 @@ export function CamerasPage() {
             <option value="all">Todas as unidades</option>
             {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
+          {canEdit(user, 'cameras') && <button className="btn btn--secondary" onClick={exportEdge}><DownloadSimple size={16} aria-hidden="true" />Configuração do edge</button>}
           {canEdit(user, 'cameras') && <button className="btn btn--primary" onClick={() => setCreating(true)}><Plus size={16} weight="bold" aria-hidden="true" />Nova câmera</button>}
         </div>
       </header>
