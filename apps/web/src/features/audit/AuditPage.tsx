@@ -1,4 +1,4 @@
-import { DownloadSimple, MagnifyingGlass } from '@phosphor-icons/react';
+import { DownloadSimple, MagnifyingGlass } from '../../components/icons';
 import { useMemo, useState } from 'react';
 import { canSeeUnit } from '../../domain/access';
 import { AREA_LABEL, PERIOD_MS, collectAudit, seedSessions, toCsv, type AuditArea, type AuditEntry, type Period } from '../../domain/audit';

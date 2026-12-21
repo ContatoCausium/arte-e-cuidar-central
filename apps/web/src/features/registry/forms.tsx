@@ -1,4 +1,4 @@
-import { Info, ShieldWarning } from '@phosphor-icons/react';
+import { Info, ShieldWarning } from '../../components/icons';
 import { useId, useMemo, useState } from 'react';
 import { Drawer, Field } from '../../components/Drawer';
 import { canEditRegistry } from '../../domain/access';

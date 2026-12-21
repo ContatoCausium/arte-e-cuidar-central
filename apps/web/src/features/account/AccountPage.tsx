@@ -1,4 +1,4 @@
-import { DeviceMobile, Desktop, ShieldCheck, ShieldWarning } from '@phosphor-icons/react';
+import { DeviceMobile, Desktop, ShieldCheck, ShieldWarning } from '../../components/icons';
 import { useMemo, useState } from 'react';
 import { ROLE_LABEL, MODULES, ACCESS_LABEL } from '../../domain/access';
 import { collectAudit, seedSessions, AREA_LABEL } from '../../domain/audit';

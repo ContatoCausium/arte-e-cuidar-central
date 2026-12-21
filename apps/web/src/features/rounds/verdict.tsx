@@ -1,4 +1,4 @@
-import { CheckCircle, Info, Question, Warning } from '@phosphor-icons/react';
+import { CheckCircle, Info, Question, Warning } from '../../components/icons';
 import type { RowVerdict } from '../../domain/rounds';
 
 export const VERDICT: Record<RowVerdict, { label: string; icon: React.ReactNode; tone: string }> = {

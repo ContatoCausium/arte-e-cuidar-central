@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle, Play, XCircle } from '@phosphor-icons/react';
+import { ArrowRight, CheckCircle, Play, XCircle } from '../../components/icons';
 import { useEffect, useRef, useState } from 'react';
 import { CameraView } from '../../components/CameraView';
 import { fmtDateTime, fmtScore } from '../../lib/format';

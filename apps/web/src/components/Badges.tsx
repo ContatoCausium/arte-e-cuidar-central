@@ -1,4 +1,4 @@
-import { Circle, Diamond, Warning, WarningOctagon } from '@phosphor-icons/react';
+import { Circle, Diamond, Warning, WarningOctagon } from './icons';
 import { SEVERITY_LABEL } from '../domain/catalog';
 import type { Severity } from '../domain/types';
 

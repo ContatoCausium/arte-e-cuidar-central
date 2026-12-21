@@ -139,3 +139,7 @@ select.input { appearance: none; padding-right: 28px; background-image: url("dat
 .toast--error { background: var(--critical); }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.icon { flex: none; display: inline-block; vertical-align: middle; }
+.nav__i--on { display: none; }
+.nav[aria-current="page"] .nav__i--on { display: inline-block; }
+.nav[aria-current="page"] .nav__i--off { display: none; }

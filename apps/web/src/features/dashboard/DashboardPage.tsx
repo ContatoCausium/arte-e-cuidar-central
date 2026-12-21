@@ -1,4 +1,4 @@
-import { ArrowRight, CameraSlash, Moon, WarningOctagon } from '@phosphor-icons/react';
+import { ArrowRight, CameraSlash, Moon, WarningOctagon } from '../../components/icons';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { State } from '../../components/Badges';

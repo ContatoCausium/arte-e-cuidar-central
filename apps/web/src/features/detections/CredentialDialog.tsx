@@ -1,4 +1,4 @@
-import { Copy, Warning } from '@phosphor-icons/react';
+import { Copy, Warning } from '../../components/icons';
 import { useEffect, useId, useRef, useState } from 'react';
 
 export interface Credential { id: string; name: string; scope: string; prefix: string; createdAt: number; expiresAt: number; lastUsedAt: number | null; revoked: boolean }

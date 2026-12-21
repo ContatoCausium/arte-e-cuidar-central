@@ -1,4 +1,4 @@
-import { Plus } from '@phosphor-icons/react';
+import { Plus } from '../../components/icons';
 import { useState } from 'react';
 import { State } from '../../components/Badges';
 import { MODULES, ROLE_LABEL, canView, type User } from '../../domain/access';

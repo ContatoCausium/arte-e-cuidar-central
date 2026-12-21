@@ -1,4 +1,4 @@
-import { CaretLeft, CaretRight, MagnifyingGlass, Plus } from '@phosphor-icons/react';
+import { CaretLeft, CaretRight, MagnifyingGlass, Plus } from '../../components/icons';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { State } from '../../components/Badges';

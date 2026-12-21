@@ -1,4 +1,4 @@
-import { ArrowRight, Eye, EyeSlash, LockKey } from '@phosphor-icons/react';
+import { ArrowRight, Eye, EyeSlash, LockKey } from '../../components/icons';
 import { useId, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import logo from '../../assets/arte-e-cuidar-horizontal.svg';

@@ -1,4 +1,4 @@
-import { ArrowRight, LockSimple } from '@phosphor-icons/react';
+import { ArrowRight, LockSimple } from '../../components/icons';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Severity } from '../../components/Badges';

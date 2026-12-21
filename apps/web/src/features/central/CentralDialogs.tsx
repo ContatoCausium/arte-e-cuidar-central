@@ -1,4 +1,4 @@
-import { Phone, PhoneSlash } from '@phosphor-icons/react';
+import { Phone, PhoneSlash } from '../../components/icons';
 import { useEffect, useId, useRef, useState } from 'react';
 import { EVENT_LABEL } from '../../domain/catalog';
 import { isFinal } from '../../domain/incidentMachine';

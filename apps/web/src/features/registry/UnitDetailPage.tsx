@@ -1,4 +1,4 @@
-import { LockSimple, PencilSimple, Plus, ShieldCheck, ShieldWarning } from '@phosphor-icons/react';
+import { LockSimple, PencilSimple, Plus, ShieldCheck, ShieldWarning } from '../../components/icons';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { State } from '../../components/Badges';

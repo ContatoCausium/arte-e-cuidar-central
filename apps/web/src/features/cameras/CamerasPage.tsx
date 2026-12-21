@@ -1,4 +1,4 @@
-import { Plus, Wrench } from '@phosphor-icons/react';
+import { Plus, Wrench } from '../../components/icons';
 import { useMemo, useState } from 'react';
 import { canEdit, canSeeUnit } from '../../domain/access';
 import { HEALTH_LABEL, KIND_LABEL, SOURCE_LABEL, type Health } from '../../domain/devices';

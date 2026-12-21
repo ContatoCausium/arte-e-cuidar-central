@@ -1,4 +1,4 @@
-import { Key, LockSimple, Plus } from '@phosphor-icons/react';
+import { Key, LockSimple, Plus } from '../../components/icons';
 import { useMemo, useState } from 'react';
 import { State } from '../../components/Badges';
 import { STATE_TONE } from './tone';

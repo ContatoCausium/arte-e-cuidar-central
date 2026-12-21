@@ -1,4 +1,4 @@
-import { Flask } from '@phosphor-icons/react';
+import { Flask } from './icons';
 
 /** A única marca de laboratório da interface, no topo de todas as telas. */
 export function LabBar() {

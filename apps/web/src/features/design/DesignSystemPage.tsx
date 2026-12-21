@@ -1,4 +1,4 @@
-import { Bell, Buildings, CameraSlash, ClockCounterClockwise, Cpu, GearSix, Key, LockSimple, Moon, Phone, Pulse, ShieldCheck, SquaresFour, UserSwitch, UsersThree, VideoCamera, Wrench } from '@phosphor-icons/react';
+import { Bell, Buildings, CameraSlash, ClockCounterClockwise, Cpu, GearSix, Key, LockSimple, Moon, Phone, Pulse, ShieldCheck, SquaresFour, UserSwitch, UsersThree, VideoCamera, Wrench } from '../../components/icons';
 import { useState } from 'react';
 import { Severity, State, type StateTone } from '../../components/Badges';
 import { CameraView } from '../../components/CameraView';
@@ -112,7 +112,7 @@ export function DesignSystemPage() {
 
       <section className="sset" aria-labelledby="ds-ico">
         <h2 id="ds-ico" className="sset__title">Ícones</h2>
-        <p className="small sset__lead">Phosphor, traço regular, 16 a 20 px. Ícone sempre acompanha texto ou tem rótulo para leitor de tela.</p>
+        <p className="small sset__lead">Solar, de 480 Design (licença CC BY 4.0): linha nos estados normais, versão cheia para severidade e item ativo. 16 a 20 px; ícone sempre acompanha texto ou tem rótulo para leitor de tela.</p>
         <ul className="ds__icons">{ICONS.map(([I, l]) => <li key={l}><I size={20} aria-hidden="true" /><span className="small">{l}</span></li>)}</ul>
       </section>
 

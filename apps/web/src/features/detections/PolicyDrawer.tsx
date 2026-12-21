@@ -1,4 +1,4 @@
-import { LockSimple } from '@phosphor-icons/react';
+import { LockSimple } from '../../components/icons';
 import { useId, useState } from 'react';
 import { Drawer, Field } from '../../components/Drawer';
 import { DET_STATE_LABEL, activeVersion, preview, type Policy, type PolicyVersion } from '../../domain/detections';

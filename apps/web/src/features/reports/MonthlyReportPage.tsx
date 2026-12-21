@@ -1,4 +1,4 @@
-import { Printer } from '@phosphor-icons/react';
+import { Printer } from '../../components/icons';
 import { useMemo, useState } from 'react';
 import logo from '../../assets/arte-e-cuidar-horizontal.svg';
 import { ColumnChart } from '../../components/charts/ColumnChart';

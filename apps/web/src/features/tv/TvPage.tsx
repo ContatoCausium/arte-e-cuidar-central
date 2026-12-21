@@ -1,4 +1,4 @@
-import { ArrowSquareOut, SignOut, Warning } from '@phosphor-icons/react';
+import { ArrowSquareOut, SignOut, Warning } from '../../components/icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Severity, State } from '../../components/Badges';

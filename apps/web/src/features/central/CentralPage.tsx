@@ -1,4 +1,4 @@
-import { ArrowsClockwise, Television, Bell, BellSlash, CloudSlash, Keyboard, Phone, ShieldCheck, UserSwitch } from '@phosphor-icons/react';
+import { ArrowsClockwise, Television, Bell, BellSlash, CloudSlash, Keyboard, Phone, ShieldCheck, UserSwitch } from '../../components/icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Severity } from '../../components/Badges';
 import { EVENT_HINT, EVENT_LABEL, SEVERITY_LABEL, SEVERITY_RANK, STATUS_LABEL, TECHNICAL_EVENTS } from '../../domain/catalog';

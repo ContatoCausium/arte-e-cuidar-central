@@ -1,4 +1,4 @@
-import { CameraSlash, LockSimple, Wrench } from '@phosphor-icons/react';
+import { CameraSlash, LockSimple, Wrench } from '../../components/icons';
 import { useId, useState } from 'react';
 import { Drawer, Field } from '../../components/Drawer';
 import { canEdit } from '../../domain/access';

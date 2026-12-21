@@ -1,4 +1,4 @@
-import { X } from '@phosphor-icons/react';
+import { X } from './icons';
 import { useEffect, useId, useRef, useState } from 'react';
 
 /** jsdom não implementa showModal: abre sem modal para os testes. */

@@ -1,4 +1,4 @@
-import { Plus, Trash } from '@phosphor-icons/react';
+import { Plus, Trash } from '../../components/icons';
 import { useRef, useState } from 'react';
 import { CameraView, sceneBeds, type SceneKind } from '../../components/CameraView';
 import { ZONE_HINT, ZONE_LABEL, type Device, type Zone, type ZoneKind } from '../../domain/devices';

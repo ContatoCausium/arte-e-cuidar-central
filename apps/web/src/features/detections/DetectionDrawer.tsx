@@ -1,4 +1,4 @@
-import { ArrowSquareOut, Check, Minus, X } from '@phosphor-icons/react';
+import { ArrowSquareOut, Check, Minus, X } from '../../components/icons';
 import { Link } from 'react-router-dom';
 import { CameraView, type SceneKind } from '../../components/CameraView';
 import { Drawer } from '../../components/Drawer';

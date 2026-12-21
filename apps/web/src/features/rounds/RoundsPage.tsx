@@ -1,4 +1,4 @@
-import { CaretLeft, CaretRight, DownloadSimple } from '@phosphor-icons/react';
+import { CaretLeft, CaretRight, DownloadSimple } from '../../components/icons';
 import { downloadCsv } from '../../lib/download';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
