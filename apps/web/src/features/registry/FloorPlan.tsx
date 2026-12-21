@@ -119,7 +119,7 @@ export function FloorPlan({ envs }: { envs: RegEnv[] }) {
           <>
             <p className="section-title" style={{ margin: 0 }}>{selEnv.name}</p>
             {selEnv.kind === 'banheiro' || selEnv.privacy === 'bloqueado'
-              ? <p className="small plan__note"><LockSimple size={16} aria-hidden="true" />Ambiente sem câmera por privacidade. Nenhuma imagem é captada aqui.</p>
+              ? <p className="small plan__note"><LockSimple size={16} aria-hidden="true" />Ambiente sem câmera por privacidade. Nenhuma imagem é captada aqui. Se um dia for liberado, toda imagem chega com máscara nas partes íntimas, em cima e embaixo.</p>
               : selCams.length === 0
                 ? <p className="small muted">Nenhuma câmera cadastrada neste ambiente.</p>
                 : selCams.map((d) => (

@@ -143,7 +143,7 @@ export function UnitDetailPage() {
             </tbody>
           </table>
         </div>
-        <p className="footnote">Privacidade: nenhum ambiente processa imagem real antes da aprovação. Banheiros ficam bloqueados nesta fase.</p>
+        <p className="footnote">Privacidade: nenhum ambiente processa imagem real antes da aprovação. Banheiros ficam bloqueados nesta fase; uma liberação futura exige aprovação específica e máscara opaca nas partes íntimas, aplicada antes de a imagem sair da unidade.</p>
       </section>
 
       <div className="split split--even">

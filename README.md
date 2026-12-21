@@ -51,3 +51,7 @@ Feito primeiro para a Arte & Cuidar, com a base pronta para várias organizaçõ
 Papel quente, linhas finas e tipografia no lugar de caixas e pílulas coloridas.
 Instrument Serif nos títulos, Instrument Sans na interface, IBM Plex Mono só para IDs.
 Ícones Phosphor. Severidade é forma + palavra, sem fundo. A única marca de laboratório é a faixa no topo.
+
+## Requisitos registrados
+
+- [Máscara nas partes íntimas em câmeras de banheiro](docs/requisitos/banheiro-mascara.md): banheiros continuam desligados.
