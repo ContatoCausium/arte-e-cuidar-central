@@ -1,4 +1,4 @@
-import { Bell, BellSlash, Keyboard, Phone, ShieldCheck } from '@phosphor-icons/react';
+import { ArrowsClockwise, Bell, BellSlash, CloudSlash, Keyboard, Phone, ShieldCheck, UserSwitch } from '@phosphor-icons/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Severity } from '../../components/Badges';
 import { EVENT_HINT, EVENT_LABEL, SEVERITY_LABEL, SEVERITY_RANK, STATUS_LABEL, TECHNICAL_EVENTS } from '../../domain/catalog';
@@ -10,6 +10,8 @@ import { useSettings } from '../../state/settings';
 import { useIncidents } from '../../state/incidents';
 import { CameraView, type SceneEvent } from '../../components/CameraView';
 import { useCentralShortcuts } from './useCentralShortcuts';
+import { CallDialog, HandoverDialog, ReassignDialog } from './CentralDialogs';
+import { useUser } from '../../state/auth';
 
 type Scope = 'open' | 'mine' | 'all';
 
@@ -26,7 +28,7 @@ function nextSteps(inc: Incident, me: string): { primary?: ActionKind; secondary
   if (isFinal(inc.status)) return { secondary: [] };
   if (inc.status === 'open') return { primary: 'assign', secondary: [] };
   if (inc.assignee !== me) return { secondary: [] };
-  if (inc.status === 'assigned') return { primary: 'confirm', secondary: ['false_alarm'] };
+  if (inc.status === 'assigned') return { primary: 'confirm', secondary: ['false_alarm', 'escalate'] };
   if (inc.status === 'confirmed') return { primary: 'escalate', secondary: ['resolve'] };
   return { primary: 'resolve', secondary: [] };
 }
@@ -34,7 +36,14 @@ function nextSteps(inc: Incident, me: string): { primary?: ActionKind; secondary
 export function CentralPage() {
   const SLA = useSettings().settings.slaSeconds;
   const [simType, setSimType] = useState<EventType>('fall');
-  const { incidents, now, operator, lastSync, simulationOn, setSimulationOn, act, markSeen, injectEvent } = useIncidents();
+  const { incidents, now, operator, lastSync, simulationOn, setSimulationOn, act, markSeen, injectEvent, online, setOnline, backfilled, handovers, handover } = useIncidents();
+  const user = useUser();
+  const supervises = ['owner', 'admin', 'supervisor'].includes(user.role);
+  const [calling, setCalling] = useState(false);
+  const [reassigning, setReassigning] = useState(false);
+  const [handing, setHanding] = useState(false);
+  const [offlineSince, setOfflineSince] = useState<number | null>(null);
+  const [showBackfill, setShowBackfill] = useState(false);
   const [scope, setScope] = useState<Scope>('open');
   const [sev, setSev] = useState<Sev | 'all'>('all');
   const [unit, setUnit] = useState('all');
@@ -95,12 +104,17 @@ export function CentralPage() {
       setToast({ text: check.reason, tone: 'error' });
       return;
     }
+    if (action === 'escalate' && !note) {
+      setCalling(true);
+      return;
+    }
     if (IRREVERSIBLE.includes(action) && confirm !== action) {
       setConfirm(action);
       return;
     }
     const res = act(selected.id, action, note);
     setConfirm(null);
+    setCalling(false);
     setToast(res.ok ? { text: `${ACTION_LABEL[action]} — registrado na linha do tempo.`, tone: 'ok' } : { text: res.error, tone: 'error' });
   }
 
@@ -113,7 +127,7 @@ export function CentralPage() {
   }
 
   useCentralShortcuts({
-    enabled: !confirm && !help,
+    enabled: !confirm && !help && !calling && !reassigning && !handing,
     onAction: (n) => run(ACTION_ORDER[n - 1]),
     onMove: move,
     onNote: () => noteRef.current?.focus(),
@@ -125,8 +139,8 @@ export function CentralPage() {
       <header className="central__top">
         <h1 className="central__title">Central 24h</h1>
         <p className="central__status">
-          <span className={'pulse' + (stale ? ' pulse--warn' : '')} aria-hidden="true" />
-          {stale ? 'Fila sem atualização' : 'Operando'} · {operator}, turno da noite
+          <span className={'pulse' + (stale || !online ? ' pulse--warn' : '')} aria-hidden="true" />
+          {!online ? 'Sem conexão' : stale ? 'Fila sem atualização' : 'Operando'} · {operator}, turno da noite
         </p>
         <dl className="central__figures">
           <div><dt>Abertos</dt><dd className="num">{counts.open}</dd></div>
@@ -135,16 +149,30 @@ export function CentralPage() {
           <div><dt>Brasília</dt><dd className="num">{fmtClock(now)}</dd></div>
         </dl>
         <div className="central__tools">
-          <button className="btn btn--quiet" onClick={() => setSound((s) => !s)} aria-pressed={!sound}>
+          <button className="btn btn--quiet" onClick={() => setSound((s) => !s)} aria-pressed={!sound} title={sound ? 'Som ligado' : 'Som desligado'}>
             {sound ? <Bell size={18} aria-hidden="true" /> : <BellSlash size={18} aria-hidden="true" />}
-            {sound ? 'Som ligado' : 'Som desligado'}
+            <span className="btn__label">{sound ? 'Som ligado' : 'Som desligado'}</span>
           </button>
+          <button className="btn btn--quiet" onClick={() => setHanding(true)} title="Passar turno"><UserSwitch size={18} aria-hidden="true" /><span className="btn__label">Passar turno</span></button>
           <button className="btn btn--quiet" onClick={() => setHelp(true)} aria-label="Atalhos de teclado" title="Atalhos (?)">
             <Keyboard size={18} aria-hidden="true" />
           </button>
         </div>
       </header>
 
+      {!online && (
+        <p className="central__notice central__notice--bad" role="alert">
+          <CloudSlash size={16} aria-hidden="true" />
+          <span><strong>Sem conexão com a Central desde {fmtClock(offlineSince ?? now)}.</strong> Tentando reconectar. Alertas novos aparecem quando a conexão voltar; enquanto isso, siga o contato telefônico com as unidades.</span>
+        </p>
+      )}
+      {online && showBackfill && (
+        <p className="central__notice" role="status">
+          <ArrowsClockwise size={16} aria-hidden="true" />
+          Conexão restabelecida. {backfilled === 0 ? 'Nenhum alerta chegou durante a queda.' : `${backfilled} alerta${backfilled > 1 ? 's chegaram' : ' chegou'} durante a queda e já ${backfilled > 1 ? 'estão' : 'está'} na fila.`}
+          <button className="link" onClick={() => setShowBackfill(false)}>Ok</button>
+        </p>
+      )}
       {!sound && (
         <p className="central__notice" role="status">
           <BellSlash size={16} aria-hidden="true" /> Som desligado. Novos alertas continuam aparecendo na fila.
@@ -195,7 +223,7 @@ export function CentralPage() {
 
         <section className="case" aria-label="Alerta selecionado">
           {selected ? (
-            <Case inc={selected} now={now} me={operator} onRun={run} noteRef={noteRef} />
+            <Case inc={selected} now={now} me={operator} onRun={run} noteRef={noteRef} onReassign={supervises && !isFinal(selected.status) ? () => setReassigning(true) : undefined} />
           ) : (
             <div className="queue__empty"><p className="section-title">Selecione um alerta na fila.</p></div>
           )}
@@ -215,6 +243,12 @@ export function CentralPage() {
               <button className="link" onClick={() => injectEvent(simType)}>Gerar</button>
               <button className="link" onClick={() => setSimulationOn(!simulationOn)}>{simulationOn ? 'Pausar' : 'Retomar'}</button>
             </div>
+            <div className="context__lab-row">
+              <button className="link" onClick={() => {
+                if (online) { setOfflineSince(Date.now()); setOnline(false); setShowBackfill(false); }
+                else { setOnline(true); setShowBackfill(true); }
+              }}>{online ? 'Simular queda de conexão' : 'Reconectar'}</button>
+            </div>
           </div>
         </aside>
       </div>
@@ -223,6 +257,35 @@ export function CentralPage() {
         <ConfirmDialog action={confirm} inc={selected} onCancel={() => setConfirm(null)} onConfirm={() => run(confirm)} />
       )}
       {help && <HelpDialog onClose={() => setHelp(false)} />}
+      {calling && selected && (
+        <CallDialog
+          inc={selected} onClose={() => setCalling(false)}
+          onAnswered={(note) => run('escalate', note)}
+          onNoAnswer={(note) => {
+            const res = act(selected.id, 'call', note);
+            setCalling(false);
+            setToast(res.ok ? { text: 'Tentativa sem resposta registrada. Tente de novo ou use outro contato.', tone: 'ok' } : { text: res.error, tone: 'error' });
+          }}
+        />
+      )}
+      {reassigning && selected && (
+        <ReassignDialog inc={selected} onClose={() => setReassigning(false)} onSave={(to, reason) => {
+          const res = act(selected.id, 'reassign', reason, to);
+          if (!res.ok) return res.error;
+          setReassigning(false);
+          setToast({ text: `Alerta agora com ${to}.`, tone: 'ok' });
+          return null;
+        }} />
+      )}
+      {handing && (
+        <HandoverDialog incidents={incidents} me={operator} last={handovers[0]} onClose={() => setHanding(false)} onSave={(to, note) => {
+          const res = handover(to, note);
+          if (!res.ok) return res.error;
+          setHanding(false);
+          setToast({ text: `Turno passado para ${to}. ${res.moved} alerta${res.moved === 1 ? '' : 's'} mudaram de responsável.`, tone: 'ok' });
+          return null;
+        }} />
+      )}
       <div className="toast-region" aria-live="polite">
         {toast && <div className={`toast toast--${toast.tone}`}>{toast.text}</div>}
       </div>
@@ -263,7 +326,8 @@ function QueueRow({ inc, now, me, selected, onSelect }: { inc: Incident; now: nu
   );
 }
 
-function Case({ inc, now, me, onRun, noteRef }: {
+function Case({ inc, now, me, onRun, noteRef, onReassign }: {
+  onReassign?: () => void;
   inc: Incident; now: number; me: string;
   onRun: (a: ActionKind, note?: string) => void;
   noteRef: React.RefObject<HTMLTextAreaElement | null>;
@@ -320,6 +384,7 @@ function Case({ inc, now, me, onRun, noteRef }: {
           <p className="case__locked">Em atendimento por {inc.assignee}. Você pode acompanhar e registrar notas.</p>
         )}
         {isFinal(inc.status) && <p className="case__locked">Encerrado como {STATUS_LABEL[inc.status].toLowerCase()}.</p>}
+        {onReassign && inc.assignee && <button type="button" className="btn btn--quiet case__reassign" onClick={onReassign}><UserSwitch size={16} aria-hidden="true" />Trocar responsável</button>}
       </div>
 
       {!isFinal(inc.status) && (

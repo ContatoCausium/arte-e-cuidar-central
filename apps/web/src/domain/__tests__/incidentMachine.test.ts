@@ -13,10 +13,32 @@ describe('máquina de estados do incidente', () => {
     expect(inc.status).toBe('assigned');
     expect(inc.assignee).toBe('Ana');
     inc = act(inc, 'confirm');
-    inc = act(inc, 'escalate');
+    inc = act(inc, 'escalate', 'Ana', 'Falou com a técnica de plantão');
     inc = act(inc, 'resolve');
     expect(inc.status).toBe('resolved');
     expect(inc.timeline.map((t) => t.kind)).toEqual(['detected', 'shown', 'assign', 'confirm', 'escalate', 'resolve']);
+  });
+
+  it('acionar a unidade exige o contato; tentativa sem resposta não muda o estado', () => {
+    let inc = act(act(base(), 'assign'), 'confirm');
+    expect(() => act(inc, 'escalate')).toThrow('Informe com quem falou');
+    inc = act(inc, 'call', 'Ana', 'Ligou para a enfermagem, sem resposta');
+    expect(inc.status).toBe('confirmed');
+    inc = act(inc, 'escalate', 'Ana', 'Falou com Bia');
+    expect(inc.status).toBe('escalated');
+  });
+
+  it('acionamento por precaução antes de confirmar é permitido', () => {
+    const inc = act(act(base(), 'assign'), 'escalate', 'Ana', 'Falou com Bia');
+    expect(inc.status).toBe('escalated');
+  });
+
+  it('troca de responsável pede motivo e registra de quem para quem', () => {
+    const inc = act(base(), 'assign', 'Ana');
+    expect(() => applyAction(inc, 'reassign', 'Sup', { at: 3, expectedVersion: inc.version, target: 'Rui' })).toThrow('motivo');
+    const next = applyAction(inc, 'reassign', 'Sup', { at: 3, expectedVersion: inc.version, target: 'Rui', note: 'Ana saiu do posto' });
+    expect(next.assignee).toBe('Rui');
+    expect(next.timeline[next.timeline.length - 1].text).toBe('Responsável trocado: Ana → Rui');
   });
 
   it('não deixa confirmar sem assumir antes', () => {

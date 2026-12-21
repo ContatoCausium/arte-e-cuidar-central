@@ -491,3 +491,21 @@ a.me__who:hover strong { text-decoration: underline; text-underline-offset: 3px;
 .case__hint { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); max-width: 60ch; }
 .input--sm { height: 28px; padding: 0 26px 0 8px; font-size: 12.5px; }
 .context__lab-row { align-items: center; }
+.central__notice--bad { background: #fbeceb; color: #6b1d17; border-color: #f0c9c5; }
+.central__notice--bad svg { color: var(--critical); }
+.modal--wide { width: min(560px, calc(100vw - 32px)); }
+.callcard { display: flex; align-items: center; gap: 12px; margin: 14px 0 6px; padding: 12px 14px; border: 1px solid var(--rule-strong); border-radius: var(--r-md); background: var(--sheet); color: var(--ink); text-decoration: none; }
+.callcard svg { color: var(--brand); }
+.callcard strong { font-weight: 500; }
+.callcard:hover { border-color: var(--ink); }
+.callcard__tries { display: flex; align-items: center; gap: 6px; color: var(--high); margin: 0 0 10px; }
+.modal__actions--split { display: flex; gap: 8px; align-items: center; }
+.case__reassign { margin-left: auto; }
+.handover__figs { display: grid; grid-template-columns: repeat(3, 1fr); margin: 14px 0 10px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.handover__figs div { padding: 10px 0; }
+.handover__figs div + div { padding-left: 14px; border-left: 1px solid var(--rule); }
+.handover__figs dt { font-size: 12px; color: var(--ink-3); }
+.handover__figs dd { margin: 0; font: 500 22px/28px var(--font-sans); }
+.handover__figs .is-late { color: var(--critical); }
+.handover__list { margin: 0 0 8px; padding-left: 18px; }
+@media (max-width: 1480px) { .central__tools .btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }

@@ -4,14 +4,15 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup } from '@testing-library/react';
 
 afterEach(cleanup);
+import { AuthProvider } from '../../state/auth';
 import { IncidentsProvider } from '../../state/incidents';
 import { CentralPage } from './CentralPage';
 
 const setup = () =>
   render(
-    <IncidentsProvider>
+    <AuthProvider initialUserId="usr-marina"><IncidentsProvider>
       <MemoryRouter><CentralPage /></MemoryRouter>
-    </IncidentsProvider>,
+    </IncidentsProvider></AuthProvider>,
   );
 
 describe('Central 24h', () => {
@@ -40,5 +41,23 @@ describe('Central 24h', () => {
     setup();
     fireEvent.keyDown(window, { key: '2' });
     expect(screen.getByText('Assuma o alerta primeiro.')).toBeTruthy();
+  });
+
+  it('queda de conexão mostra aviso e bloqueia ações até reconectar', () => {
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Simular queda de conexão' }));
+    expect(screen.getByRole('alert').textContent).toMatch(/Sem conexão com a Central/);
+    fireEvent.keyDown(window, { key: '1' });
+    expect(screen.getByText(/A ação não foi registrada/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Reconectar' }));
+    expect(screen.getByText(/Conexão restabelecida/)).toBeTruthy();
+  });
+
+  it('passar o turno exige resumo', () => {
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: /Passar turno/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Passar o turno' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Passar turno' }));
+    expect(screen.getByText('Escreva o resumo do turno.')).toBeTruthy();
   });
 });

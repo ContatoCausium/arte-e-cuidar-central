@@ -8,7 +8,7 @@ export type IncidentStatus =
   | 'false_alarm'
   | 'resolved';
 
-export type ActionKind = 'assign' | 'confirm' | 'false_alarm' | 'escalate' | 'resolve' | 'note';
+export type ActionKind = 'assign' | 'confirm' | 'false_alarm' | 'escalate' | 'resolve' | 'note' | 'call' | 'reassign';
 
 export type EventType =
   | 'fall' | 'person_on_floor' | 'bed_stand' | 'bed_exit' | 'no_motion'
