@@ -2,12 +2,14 @@ import { BrowserRouter, MemoryRouter, Navigate, Outlet, Route, Routes, useLocati
 import { LabBar } from './components/LabBar';
 import { Sidebar } from './components/Sidebar';
 import { LoginPage } from './features/auth/LoginPage';
+import { CamerasPage } from './features/cameras/CamerasPage';
 import { UsersPage } from './features/users/UsersPage';
 import { RegistryPage } from './features/registry/RegistryPage';
 import { UnitDetailPage } from './features/registry/UnitDetailPage';
 import { AuthProvider, useAuth, useUser } from './state/auth';
 import { canView, homePath, type Module } from './domain/access';
 import { RegistryProvider } from './state/registry';
+import { DevicesProvider } from './state/devices';
 import { CentralPage } from './features/central/CentralPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { PlannedPage } from './features/PlannedPage';
@@ -50,6 +52,7 @@ export default function App() {
   return (
     <AuthProvider>
     <RegistryProvider>
+    <DevicesProvider>
     <IncidentsProvider>
       <Router>
         <Routes>
@@ -60,7 +63,7 @@ export default function App() {
             <Route path="rondas" element={<Guard mod="rondas"><PlannedPage title="Rondas noturnas" items={['Janela 23:00–06:00 por unidade e ambiente', 'Linha do tempo da noite com lacunas e períodos sem cobertura', 'Conformidade operacional só com parâmetros configurados']} /></Guard>} />
             <Route path="unidades" element={<Guard mod="cadastro"><RegistryPage /></Guard>} />
             <Route path="unidades/:id" element={<Guard mod="cadastro"><UnitDetailPage /></Guard>} />
-            <Route path="cameras" element={<Guard mod="cameras"><PlannedPage title="Câmeras" items={['Saúde por unidade: online, instável, offline, desconhecida', 'Episódios de indisponibilidade com início, fim e duração', 'Cadastro sem expor credenciais de stream']} /></Guard>} />
+            <Route path="cameras" element={<Guard mod="cameras"><CamerasPage /></Guard>} />
             <Route path="deteccoes" element={<Guard mod="deteccoes"><PlannedPage title="Detecções" items={['Lista de detecções com modelo, versão, score e estado', 'Políticas versionadas com teste sintético e aprovação', 'Catálogo de modelos com rollback']} /></Guard>} />
             <Route path="usuarios" element={<Guard mod="usuarios"><UsersPage /></Guard>} />
             <Route path="sem-acesso" element={<NoAccess />} />
@@ -69,6 +72,7 @@ export default function App() {
         </Routes>
       </Router>
     </IncidentsProvider>
+    </DevicesProvider>
     </RegistryProvider>
     </AuthProvider>
   );

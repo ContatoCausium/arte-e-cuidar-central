@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useReducer,
 import { applyAction, TransitionError } from '../domain/incidentMachine';
 import { CURRENT_OPERATOR } from '../domain/seed';
 import { initialIncidents, rng, synthIncident } from '../domain/simulator';
-import type { ActionKind, Incident } from '../domain/types';
+import type { ActionKind, EventType, Incident } from '../domain/types';
 
 type State = { incidents: Incident[]; lastSync: number };
 type Msg =
@@ -30,7 +30,7 @@ interface Ctx {
   setSimulationOn: (v: boolean) => void;
   act: (id: string, action: ActionKind, note?: string) => { ok: true } | { ok: false; error: string };
   markSeen: (id: string) => void;
-  injectEvent: () => void;
+  injectEvent: (type?: EventType) => void;
 }
 
 const IncidentsContext = createContext<Ctx | null>(null);
@@ -81,9 +81,9 @@ export function IncidentsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const markSeen = useCallback((id: string) => dispatch({ t: 'seen', id }), []);
-  const injectEvent = useCallback(() => {
+  const injectEvent = useCallback((type: EventType = 'fall') => {
     const at = Date.now();
-    dispatch({ t: 'add', inc: synthIncident(rand.current, at, 'fall'), at });
+    dispatch({ t: 'add', inc: synthIncident(rand.current, at, type), at });
   }, []);
 
   const value = useMemo(

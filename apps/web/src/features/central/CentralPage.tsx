@@ -197,7 +197,7 @@ export function CentralPage() {
               Simulador {simulationOn ? 'ligado: um evento sintético a cada 40–75 s.' : 'pausado.'}
             </p>
             <div className="context__lab-row">
-              <button className="link" onClick={injectEvent}>Gerar possível queda</button>
+              <button className="link" onClick={() => injectEvent()}>Gerar possível queda</button>
               <button className="link" onClick={() => setSimulationOn(!simulationOn)}>{simulationOn ? 'Pausar' : 'Retomar'}</button>
             </div>
           </div>
