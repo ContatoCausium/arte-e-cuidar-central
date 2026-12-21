@@ -12,17 +12,30 @@ import { fmtMinutes, fmtNum, fmtWait } from '../../lib/format';
 import { useIncidents } from '../../state/incidents';
 import { useSettings } from '../../state/settings';
 import { useRegistry } from '../../state/registry';
-import { buildHistory, type Period } from './history';
+import { DAYS, buildHistory, type EventFilter, type Period } from './history';
+import type { EventType } from '../../domain/types';
 
-const PERIOD_LABEL: Record<Period, string> = { '24h': 'últimas 24 horas', '7d': 'últimos 7 dias', '30d': 'últimos 30 dias' };
-const PREV_LABEL: Record<Period, string> = { '24h': '24h anteriores', '7d': '7 dias anteriores', '30d': '30 dias anteriores' };
+const PERIOD_LABEL: Record<Exclude<Period, 'custom'>, string> = { '24h': 'últimas 24 horas', '7d': 'últimos 7 dias', '30d': 'últimos 30 dias' };
+const PREV_LABEL: Record<Exclude<Period, 'custom'>, string> = { '24h': '24h anteriores', '7d': '7 dias anteriores', '30d': '30 dias anteriores' };
+const iso = (t: number) => new Date(t - 3 * 3_600_000).toISOString().slice(0, 10);
+const br = (d: string) => d.split('-').reverse().slice(0, 2).join('/');
 
 export function DashboardPage() {
   const SLA = useSettings().settings.slaSeconds;
   const { incidents, now } = useIncidents();
   const [period, setPeriod] = useState<Period>('7d');
   const [unit, setUnit] = useState('all');
-  const h = useMemo(() => buildHistory(period, now - (now % 86_400_000)), [period, now]);
+  const [evt, setEvt] = useState<EventFilter>('all');
+  const [source, setSource] = useState<'sim' | 'real'>('sim');
+  const today = iso(now);
+  const [from, setFrom] = useState(() => iso(now - 13 * 86_400_000));
+  const [to, setTo] = useState(today);
+  const customDays = Math.max(1, Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1);
+  const days = period === 'custom' ? customDays : DAYS[period];
+  const dayStart = now - (now % 86_400_000);
+  const h = useMemo(() => buildHistory(days, dayStart, evt), [days, dayStart, evt]);
+  const periodLabel: string = period === 'custom' ? `${br(from)} a ${br(to)}` : PERIOD_LABEL[period];
+  const prevLabel: string = period === 'custom' ? `${customDays} dias anteriores` : PREV_LABEL[period];
 
   const open = incidents.filter((i) => !isFinal(i.status) && (unit === 'all' || i.unitId === unit));
   const units = unit === 'all' ? h.units : h.units.filter((u) => u.unitId === unit);
@@ -55,12 +68,12 @@ export function DashboardPage() {
       <header className="page__head">
         <div>
           <h1 className="display">Visão da rede</h1>
-          <p className="page__sub">{unit === 'all' ? `${UNITS.length} unidades, ${residents} residentes cadastrados` : `${unitById(unit).name}, ${residents} residentes cadastrados`} · {PERIOD_LABEL[period]}</p>
+          <p className="page__sub">{unit === 'all' ? `${UNITS.length} unidades, ${residents} residentes cadastrados` : `${unitById(unit).name}, ${residents} residentes cadastrados`} · {periodLabel}</p>
         </div>
         <div className="page__filters">
           <div className="seg" role="group" aria-label="Período">
-            {(['24h', '7d', '30d'] as Period[]).map((p) => (
-              <button key={p} aria-pressed={period === p} onClick={() => setPeriod(p)}>{p === '24h' ? '24 h' : p === '7d' ? '7 dias' : '30 dias'}</button>
+            {(['24h', '7d', '30d', 'custom'] as Period[]).map((p) => (
+              <button key={p} aria-pressed={period === p} onClick={() => setPeriod(p)}>{p === '24h' ? '24 h' : p === '7d' ? '7 dias' : p === '30d' ? '30 dias' : 'Intervalo'}</button>
             ))}
           </div>
           <label className="sr-only" htmlFor="d-unit">Unidade</label>
@@ -71,6 +84,36 @@ export function DashboardPage() {
         </div>
       </header>
 
+      <div className="dash-filters">
+        {period === 'custom' && (
+          <span className="range">
+            <label htmlFor="d-from">De</label>
+            <input id="d-from" type="date" className="input input--date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} />
+            <label htmlFor="d-to">até</label>
+            <input id="d-to" type="date" className="input input--date" value={to} min={from} max={today} onChange={(e) => e.target.value && setTo(e.target.value)} />
+          </span>
+        )}
+        <label className="sr-only" htmlFor="d-evt">Tipo de evento</label>
+        <select id="d-evt" className="input" value={evt} onChange={(e) => setEvt(e.target.value as EventFilter)}>
+          <option value="all">Todos os eventos</option>
+          <option value="assist">Só assistenciais</option>
+          <option value="tech">Só técnicos</option>
+          <optgroup label="Um tipo">
+            {(Object.keys(EVENT_LABEL) as EventType[]).map((t) => <option key={t} value={t}>{EVENT_LABEL[t]}</option>)}
+          </optgroup>
+        </select>
+        <div className="seg seg--sm" role="group" aria-label="Origem dos dados">
+          <button type="button" aria-pressed={source === 'sim'} onClick={() => setSource('sim')}>Simulados</button>
+          <button type="button" aria-pressed={source === 'real'} onClick={() => setSource('real')}>Reais</button>
+        </div>
+      </div>
+
+      {source === 'real' ? (
+        <div className="empty">
+          <p className="section-title">Ainda não há dados reais</p>
+          <p className="small">Nenhuma câmera real está conectada. Quando o piloto começar, os números reais aparecem aqui, sempre separados dos simulados.</p>
+        </div>
+      ) : (<>
       <div className="figures">
         <div className={'figure' + (criticalOpen ? ' figure--alert' : '')}>
           <span className="figure__label">Abertos agora</span>
@@ -80,7 +123,7 @@ export function DashboardPage() {
         <div className="figure">
           <span className="figure__label">Eventos no período</span>
           <span className="figure__value">{fmtNum(h.total)}</span>
-          <span className="figure__note"><span className={delta <= 0 ? 'down-good' : 'up-bad'}>{delta > 0 ? '+' : '−'}{fmtNum(Math.abs(delta))}</span> vs. {PREV_LABEL[period]}</span>
+          <span className="figure__note"><span className={delta <= 0 ? 'down-good' : 'up-bad'}>{delta > 0 ? '+' : '−'}{fmtNum(Math.abs(delta))}</span> vs. {prevLabel}</span>
         </div>
         <div className="figure">
           <span className="figure__label">Tempo até assumir, mediana</span>
@@ -95,7 +138,7 @@ export function DashboardPage() {
         <div className="figure">
           <span className="figure__label">Falsos alertas</span>
           <span className="figure__value">{h.falseAlerts}<small>de {fmtNum(h.total)}</small></span>
-          <span className="figure__note">{h.previousFalseAlerts === 0 ? 'Sem comparação: período anterior sem dados' : <><span className="down-good">−{h.previousFalseAlerts - h.falseAlerts}</span> vs. {PREV_LABEL[period]}</>}</span>
+          <span className="figure__note">{h.previousFalseAlerts === 0 ? 'Sem comparação: período anterior sem dados' : <><span className="down-good">−{h.previousFalseAlerts - h.falseAlerts}</span> vs. {prevLabel}</>}</span>
         </div>
       </div>
 
@@ -152,7 +195,7 @@ export function DashboardPage() {
       </ChartCard>
 
       <section className="block" aria-labelledby="units-h">
-        <div className="block__head"><h2 id="units-h" className="section-title">Por unidade</h2><p>{PERIOD_LABEL[period]}</p></div>
+        <div className="block__head"><h2 id="units-h" className="section-title">Por unidade</h2><p>{periodLabel}</p></div>
         <table className="table">
           <thead><tr><th>Unidade</th><th className="r">Residentes</th><th className="r">Câmeras com imagem</th><th className="r">Incidentes</th><th className="r">Tempo até assumir</th><th>Rondas (conformidade operacional)</th></tr></thead>
           <tbody>
@@ -174,7 +217,73 @@ export function DashboardPage() {
         </table>
       </section>
 
+      <div className="split">
+        <section className="block" aria-labelledby="health-h">
+          <div className="block__head"><h2 id="health-h" className="section-title">Saúde da operação</h2><p>pontos · {periodLabel}</p></div>
+          <HealthScore parts={h.health} />
+        </section>
+        <ChartCard
+          title="Evolução mensal"
+          sub="eventos por mês · últimos 12 meses"
+          foot="O laboratório começou em outubro. Meses anteriores não têm dado e aparecem vazios, não como zero."
+          table={{ columns: ['Mês', 'Eventos', 'Falsos alertas'], rows: h.monthly.map((m) => [m.label, m.events || 'sem dado', m.events ? m.falseAlerts : 'sem dado']) }}
+        >
+          <ColumnChart
+            values={h.monthly.map((m) => m.events)} labels={h.monthly.map((m) => m.label)} tickEvery={1} unit="Eventos"
+            ariaLabel="Colunas: eventos por mês nos últimos 12 meses"
+            tipTitle={(i) => h.monthly[i].events ? `${h.monthly[i].label}: ${h.monthly[i].falseAlerts} falsos alertas` : `${h.monthly[i].label}: sem dado`}
+          />
+        </ChartCard>
+      </div>
+
+      <section className="block" aria-labelledby="env-h">
+        <div className="block__head"><h2 id="env-h" className="section-title">Ambientes com mais eventos</h2><p>por 100 horas com imagem · {periodLabel}</p></div>
+        <table className="table">
+          <thead><tr><th>Ambiente</th><th>Unidade</th><th className="r">Eventos</th><th className="r">Horas com imagem</th><th className="r">Por 100 h</th><th><span className="sr-only">Proporção</span></th></tr></thead>
+          <tbody>
+            {h.envs.filter((e) => unit === 'all' || e.unitId === unit).slice(0, 8).map((e) => {
+              const max = h.envs[0]?.per100h || 1;
+              return (
+                <tr key={e.envId}>
+                  <td style={{ fontWeight: 500 }}>{e.name}</td>
+                  <td className="muted">{unitById(e.unitId).name}</td>
+                  <td className="r">{e.events}</td>
+                  <td className="r">{e.hoursCovered}{e.hoursCovered < days * 24 * 0.9 && <span className="small block t-high">cobertura parcial</span>}</td>
+                  <td className="r num">{e.per100h.toLocaleString('pt-BR')}</td>
+                  <td className="bar-cell"><span className="hbar" style={{ width: `${(e.per100h / max) * 100}%` }} /></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <p className="small muted">A taxa usa só as horas em que a câmera tinha imagem. Mais eventos não quer dizer ambiente inseguro nem cuidado pior.</p>
+      </section>
+      </>)}
+
       <p className="footnote">Indicadores operacionais. Não medem qualidade assistencial nem garantem prevenção.</p>
+    </div>
+  );
+}
+
+function HealthScore({ parts }: { parts: { id: string; label: string; weight: number; points: number | null; detail: string }[] }) {
+  const used = parts.filter((p) => p.points !== null && p.weight > 0);
+  const wsum = used.reduce((a, p) => a + p.weight, 0);
+  const totalW = parts.reduce((a, p) => a + p.weight, 0);
+  const score = wsum ? Math.round(used.reduce((a, p) => a + p.points! * p.weight, 0) / wsum) : null;
+  return (
+    <div className="health">
+      <p className="health__score"><span className="num">{score ?? 'N/D'}</span><small>pontos de 100</small></p>
+      <p className="small muted">Média ponderada só do que foi medido, com pesos provisórios (versão 0). {totalW === wsum ? 'Todos os itens com peso têm dado.' : `${wsum} de ${totalW} pontos de peso têm dado.`} Não é nota de segurança.</p>
+      <ul className="health__parts">
+        {parts.map((p) => (
+          <li key={p.id}>
+            <span className="health__label">{p.label}<span className="small muted block">{p.detail}</span></span>
+            <span className="health__bar" aria-hidden="true"><span style={{ width: `${p.points ?? 0}%` }} /></span>
+            <span className="num health__val">{p.points === null ? 'sem dado' : p.points}</span>
+            <span className="small muted health__w">peso {p.weight}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
