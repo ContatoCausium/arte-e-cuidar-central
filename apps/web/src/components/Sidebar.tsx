@@ -1,4 +1,4 @@
-import { Buildings, ClockCounterClockwise, Cpu, FileText, GearSix, Palette, Moon, Pulse, SignOut, SquaresFour, UsersThree, VideoCamera } from '@phosphor-icons/react';
+import { Buildings, ClockCounterClockwise, Cpu, FileText, GraduationCap, GearSix, Palette, Moon, Pulse, SignOut, SquaresFour, UsersThree, VideoCamera } from '@phosphor-icons/react';
 import { Link, NavLink } from 'react-router-dom';
 import logo from '../assets/arte-e-cuidar-horizontal.svg';
 import { ROLE_LABEL, canView } from '../domain/access';
@@ -26,6 +26,7 @@ export function Sidebar() {
           {criticalOpen > 0 && <span className="nav__count" aria-label={`${criticalOpen} críticos sem responsável`}>{criticalOpen}</span>}
         </NavLink>
       )}
+      {canView(user, 'central') && <NavLink to="/treino" className="nav"><GraduationCap {...I} />Treino da equipe</NavLink>}
       {canView(user, 'rondas') && <NavLink to="/rondas" className="nav"><Moon {...I} />Rondas noturnas</NavLink>}
       {canView(user, 'rede') && <NavLink to="/relatorio" className="nav"><FileText {...I} />Relatório mensal</NavLink>}
       {(['cadastro', 'cameras', 'deteccoes'] as const).some((m) => canView(user, m)) && <div className="side__group">Cadastros</div>}

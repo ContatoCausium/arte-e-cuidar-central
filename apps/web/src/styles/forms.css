@@ -688,3 +688,32 @@ a.me__who:hover strong { text-decoration: underline; text-underline-offset: 3px;
   .chart__tip { display: none !important; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+/* treino */
+.train__setup { display: grid; gap: 16px; max-width: 720px; }
+.train__fields { display: grid; grid-template-columns: 1fr 180px; gap: 16px; }
+.train__rules { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: var(--ink-2); }
+.train__case { display: grid; gap: 14px; }
+.train__bar { display: flex; align-items: center; gap: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+.train__dots { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; }
+.train__dots li { width: 22px; height: 6px; border-radius: 3px; background: var(--rule-strong); }
+.train__dots .is-now { background: var(--ink); }
+.train__dots .is-right { background: var(--ok); }
+.train__dots .is-wrong { background: var(--critical); }
+.train__clock { margin-left: auto; font-size: 26px; min-width: 90px; text-align: right; }
+.train__grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 28px; align-items: start; }
+.train__side { display: grid; gap: 8px; }
+.train__alert { font-family: var(--font-serif); font-weight: 400; font-size: 38px; line-height: 1.05; margin: 0; outline: none; }
+.train__place { margin: 0; font-size: 18px; }
+.train__answers { display: grid; gap: 10px; margin-top: 14px; }
+.train__answers .btn { justify-content: center; }
+.train__fb { display: grid; gap: 10px; margin-top: 14px; padding: 16px; border-radius: var(--r-md); background: var(--sheet); border: 1px solid var(--rule); }
+.train__fb.is-right { border-color: var(--ok); }
+.train__fb.is-wrong { border-color: var(--critical); }
+.train__verdict { display: flex; gap: 8px; align-items: center; font-weight: 600; margin: 0; }
+.train__fb.is-right .train__verdict { color: var(--ok); }
+.train__fb.is-wrong .train__verdict { color: var(--critical); }
+.train__result { display: grid; gap: 16px; }
+.train__ok, .train__bad { white-space: nowrap; }
+.train__ok svg, .train__bad svg { vertical-align: -2px; margin-right: 6px; }
+.train__ok svg { color: var(--ok); } .train__bad svg { color: var(--critical); }
+@media (max-width: 900px) { .train__grid, .train__fields { grid-template-columns: 1fr; } .train__alert { font-size: 30px; } }

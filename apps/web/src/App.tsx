@@ -8,6 +8,7 @@ import { AuditPage } from './features/audit/AuditPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { TvPage } from './features/tv/TvPage';
 import { MonthlyReportPage } from './features/reports/MonthlyReportPage';
+import { TrainingPage } from './features/training/TrainingPage';
 import { DesignSystemPage } from './features/design/DesignSystemPage';
 import { DetectionsPage } from './features/detections/DetectionsPage';
 import { RoundsPage } from './features/rounds/RoundsPage';
@@ -82,6 +83,7 @@ export default function App() {
             <Route index element={<Guard mod="rede"><DashboardPage /></Guard>} />
             <Route path="central" element={<Guard mod="central"><CentralPage /></Guard>} />
             <Route path="relatorio" element={<Guard mod="rede"><MonthlyReportPage /></Guard>} />
+            <Route path="treino" element={<Guard mod="central"><TrainingPage /></Guard>} />
             <Route path="rondas" element={<Guard mod="rondas"><RoundsPage /></Guard>} />
             <Route path="unidades" element={<Guard mod="cadastro"><RegistryPage /></Guard>} />
             <Route path="unidades/:id" element={<Guard mod="cadastro"><UnitDetailPage /></Guard>} />
