@@ -3,6 +3,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AuthProvider } from '../../state/auth';
 import { RegistryProvider } from '../../state/registry';
+import { DevicesProvider } from '../../state/devices';
+import { IncidentsProvider } from '../../state/incidents';
 import { RegistryPage } from './RegistryPage';
 import { UnitDetailPage } from './UnitDetailPage';
 
@@ -12,12 +14,16 @@ const setup = (userId: string, path = '/unidades') =>
   render(
     <AuthProvider initialUserId={userId}>
       <RegistryProvider>
+        <DevicesProvider>
+        <IncidentsProvider>
         <MemoryRouter initialEntries={[path]}>
           <Routes>
             <Route path="/unidades" element={<RegistryPage />} />
             <Route path="/unidades/:id" element={<UnitDetailPage />} />
           </Routes>
         </MemoryRouter>
+        </IncidentsProvider>
+        </DevicesProvider>
       </RegistryProvider>
     </AuthProvider>,
   );
