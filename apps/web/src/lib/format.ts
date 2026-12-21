@@ -1,0 +1,24 @@
+const TZ = 'America/Sao_Paulo';
+const timeFmt = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
+const clockFmt = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: TZ });
+const numFmt = new Intl.NumberFormat('pt-BR');
+
+export const fmtTime = (ms: number) => timeFmt.format(ms);
+export const fmtClock = (ms: number) => clockFmt.format(ms);
+export const fmtNum = (n: number) => numFmt.format(n);
+export const fmtScore = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** 277 s → "04:37"; acima de 1 h → "1:02:10". */
+export function fmtWait(seconds: number) {
+  const s = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${String(m).padStart(2, '0')}:${ss}`;
+}
+
+/** Minutos decimais → "2:14". */
+export const fmtMinutes = (min: number) => {
+  const m = Math.floor(min);
+  return `${m}:${String(Math.round((min - m) * 60)).padStart(2, '0')}`;
+};

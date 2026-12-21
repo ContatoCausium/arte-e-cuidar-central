@@ -1,0 +1,63 @@
+/* Arte & Cuidar — Central. Tokens v2: menos cor, mais tipografia. */
+@font-face { font-family: "Instrument Sans"; src: url("/fonts/InstrumentSans-Variable.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Instrument Serif"; src: url("/fonts/InstrumentSerif-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("/fonts/IBMPlexMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("/fonts/IBMPlexMono-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+:root {
+  /* Superfícies: papel quente, folha branca, linha fina */
+  --paper: #f4f2ed;
+  --sheet: #fffefb;
+  --sheet-hover: #f9f7f2;
+  --sheet-selected: #ffffff;
+  --rule: #e6e1d6;
+  --rule-strong: #d6cfbf;
+  --field-border: #8f897a;
+
+  /* Tinta */
+  --ink: #1a211d;
+  --ink-2: #4a5249;
+  --ink-3: #6b7068;
+  --ink-inverse: #fffefb;
+
+  /* Marca (Instagram Arte & Cuidar) */
+  --brand: #077163;
+  --brand-hover: #055a4f;
+  --brand-deep: #0b2b24;
+  --brand-wash: #e9f2ef;
+
+  /* Severidade: cor só no glifo e na palavra */
+  --critical: #b42318;
+  --critical-wash: #fbecea;
+  --high: #a85103;
+  --medium: #9a6a00;
+  --low: #5b6470;
+  --ok: #18794e;
+
+  /* Ambiente de laboratório */
+  --lab: #efe6d2;
+  --lab-ink: #5c4a24;
+
+  --focus: #245eaa;
+
+  /* Gráficos (validados para daltonismo) */
+  --chart-1: #13917f;
+  --chart-2: #3b6fd1;
+  --chart-3: #a0662a;
+  --chart-4: #7d5cc6;
+  --chart-5: #c2577f;
+  --chart-other: #a7a294;
+  --chart-grid: #ebe7de;
+  --chart-axis: #cfc8b8;
+
+  --font-sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 10px;
+  --sidebar-w: 232px;
+  --queue-w: 360px;
+  --overlay: 0 16px 40px rgba(26, 33, 29, 0.16), 0 2px 6px rgba(26, 33, 29, 0.06);
+}
