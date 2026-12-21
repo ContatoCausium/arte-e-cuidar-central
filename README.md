@@ -25,15 +25,12 @@ npm run build      # checagem de tipos + build de produção
 
 ## Entrar no laboratório
 
-Em `/entrar`, escolha um dos perfis de laboratório (entram sem senha) ou use o formulário com um e-mail sintético, como `admin@lab.arteecuidar.test`, e a senha `laboratorio`.
+Em `/entrar`, use “Entrar como, no laboratório” ou o formulário com um e-mail sintético, como `bruno@lab.arteecuidar.test`, e a senha `laboratorio`.
 Isso não é credencial real: só existe neste navegador e será substituído pelo Supabase Auth (convite, MFA, sem cadastro público).
 
-| Perfil | O que vê |
-|---|---|
-| Administrador da rede | Todas as unidades; cria e edita cadastro |
-| Gestor de unidade | Só a Unidade Norte; edita o cadastro dela |
-| Operador da central | Todas as unidades em leitura; entra direto na Central 24h |
-| Auditor | Leitura |
+Quem entra e o que vê é definido pelo **proprietário** (Bruno) em **Usuários e acessos** (`/usuarios`): convite com validade, perfil base (Proprietário, Administrador, Gestor de unidade, Supervisor, Operador, Auditor), unidades e acesso por módulo (sem acesso, ver, ver e editar). A rede sempre mantém ao menos um proprietário ativo, e só proprietário cria proprietário. Regras em `src/domain/access.ts` e `src/domain/users.ts`.
+
+Prévia publicada: https://contatocausium.github.io/arte-e-cuidar-central/ (branch `gh-pages`, dados sintéticos).
 
 ## O que já existe
 

@@ -1,57 +1,72 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useReducer, useState } from 'react';
 import type { User } from '../domain/access';
-import { DEMO_USERS, LAB_PASSWORD } from './demoUsers';
+import { applyUsers, seedUsers, type UsersAction } from '../domain/users';
 
 /**
- * Sessão de laboratório. Mesma forma da futura sessão do Supabase Auth:
- * signIn por e-mail e senha, sem cadastro público, sem revelar se o e-mail existe.
- * Nada aqui é credencial real: são perfis sintéticos, só neste navegador.
+ * Sessão e pessoas do laboratório. Mesma forma da futura sessão do Supabase Auth:
+ * e-mail e senha, sem cadastro público, sem revelar se o e-mail existe.
+ * A sessão guarda só o id: se o acesso for desativado ou mudar, vale na hora.
  */
+/** Senha única do laboratório, documentada no README. Não é segredo e não vale fora deste ambiente. */
+export const LAB_PASSWORD = 'laboratorio';
 const KEY = 'aec.session';
+
+type Dist<T> = T extends unknown ? Omit<T, 'by' | 'at'> : never;
+export type UsersCommand = Dist<UsersAction>;
 
 interface AuthValue {
   user: User | null;
-  signIn: (email: string, password: string) => Promise<{ ok: true } | { ok: false; error: string }>;
-  signInAs: (userId: string) => void;
+  users: User[];
+  signIn: (email: string, password: string) => Promise<{ ok: true; user: User } | { ok: false; error: string }>;
+  signInAs: (userId: string) => User | null;
   signOut: () => void;
+  /** Aplica a ação em nome de quem está logado ou lança UsersError. */
+  manage: (cmd: UsersCommand) => void;
 }
 
 const Ctx = createContext<AuthValue | null>(null);
 
-function restore(): User | null {
+const readSession = () => {
+  try { return sessionStorage.getItem(KEY); } catch { return null; }
+};
+const writeSession = (id: string | null) => {
   try {
-    const id = sessionStorage.getItem(KEY);
-    return DEMO_USERS.find((u) => u.id === id) ?? null;
-  } catch {
-    return null;
-  }
-}
+    if (id) sessionStorage.setItem(KEY, id);
+    else sessionStorage.removeItem(KEY);
+  } catch { /* navegação privada: sessão só em memória */ }
+};
 
-export function AuthProvider({ children, initialUser }: { children: React.ReactNode; initialUser?: User | null }) {
-  const [user, setUser] = useState<User | null>(() => (initialUser !== undefined ? initialUser : restore()));
+export function AuthProvider({ children, initialUserId, initialUsers }: { children: React.ReactNode; initialUserId?: string | null; initialUsers?: User[] }) {
+  const [users, dispatch] = useReducer(applyUsers, undefined, () => initialUsers ?? seedUsers());
+  const [sessionId, setSessionId] = useState<string | null>(() => (initialUserId !== undefined ? initialUserId : readSession()));
+  const user = users.find((u) => u.id === sessionId && u.status === 'ativo') ?? null;
 
-  const persist = useCallback((u: User | null) => {
-    setUser(u);
-    try {
-      if (u) sessionStorage.setItem(KEY, u.id);
-      else sessionStorage.removeItem(KEY);
-    } catch { /* navegação privada: sessão só em memória */ }
-  }, []);
+  const persist = useCallback((id: string | null) => { setSessionId(id); writeSession(id); }, []);
 
   const signIn = useCallback<AuthValue['signIn']>(async (email, password) => {
-    // Pequena espera para a interface mostrar o estado "Entrando…" como fará com a rede.
     await new Promise((r) => setTimeout(r, 350));
-    const u = DEMO_USERS.find((x) => x.email === email.trim().toLowerCase());
-    // Mensagem única para e-mail ou senha errados: não revela quais e-mails existem.
+    const u = users.find((x) => x.email === email.trim().toLowerCase() && x.status === 'ativo');
+    // Mensagem única para qualquer falha: não revela quais e-mails existem nem se o acesso está desativado.
     if (!u || password !== LAB_PASSWORD) return { ok: false, error: 'E-mail ou senha incorretos.' };
-    persist(u);
-    return { ok: true };
-  }, [persist]);
+    persist(u.id);
+    return { ok: true, user: u };
+  }, [users, persist]);
 
-  const signInAs = useCallback((id: string) => persist(DEMO_USERS.find((u) => u.id === id) ?? null), [persist]);
+  const signInAs = useCallback((id: string) => {
+    const u = users.find((x) => x.id === id && x.status === 'ativo') ?? null;
+    persist(u?.id ?? null);
+    return u;
+  }, [users, persist]);
+
   const signOut = useCallback(() => persist(null), [persist]);
 
-  const value = useMemo(() => ({ user, signIn, signInAs, signOut }), [user, signIn, signInAs, signOut]);
+  const manage = useCallback((cmd: UsersCommand) => {
+    const action = (cmd.type === 'accept' ? { ...cmd, at: Date.now() } : { ...cmd, by: user!, at: Date.now() }) as UsersAction;
+    applyUsers(users, action); // valida antes: o erro sobe para a tela
+    dispatch(action);
+  }, [users, user]);
+
+  const value = useMemo(() => ({ user, users, signIn, signInAs, signOut, manage }), [user, users, signIn, signInAs, signOut, manage]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

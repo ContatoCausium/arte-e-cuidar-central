@@ -3,22 +3,20 @@ import { useId, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import logo from '../../assets/arte-e-cuidar-horizontal.svg';
 import { LabBar } from '../../components/LabBar';
-import { ROLE_LABEL, type User } from '../../domain/access';
+import { ROLE_LABEL, homePath, type User } from '../../domain/access';
 import { useAuth } from '../../state/auth';
-import { DEMO_USERS } from '../../state/demoUsers';
-
-const home = (u: User) => (u.role === 'operador' ? '/central' : '/');
 
 export function LoginPage() {
-  const { user, signIn, signInAs } = useAuth();
+  const { user, users, signIn, signInAs } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
   const [mode, setMode] = useState<'signin' | 'reset' | 'reset-sent'>('signin');
 
-  if (user) return <Navigate to={from ?? home(user)} replace />;
+  if (user) return <Navigate to={from ?? homePath(user)} replace />;
 
-  const enter = (u: User) => navigate(from ?? home(u), { replace: true });
+  const enter = (u: User) => navigate(from ?? homePath(u), { replace: true });
+  const active = users.filter((u) => u.status === 'ativo');
 
   return (
     <div className="auth">
@@ -26,23 +24,23 @@ export function LoginPage() {
       <main className="auth__main" id="main">
         <div className="auth__col">
           <img className="auth__logo" src={logo} alt="Arte & Cuidar" width={176} height={47} />
-          {mode === 'signin' && <SignInForm onSignIn={signIn} onDone={(email) => enter(DEMO_USERS.find((u) => u.email === email.trim().toLowerCase())!)} onForgot={() => setMode('reset')} />}
+          {mode === 'signin' && <SignInForm onSignIn={signIn} onDone={enter} onForgot={() => setMode('reset')} />}
           {mode !== 'signin' && <ResetForm sent={mode === 'reset-sent'} onSent={() => setMode('reset-sent')} onBack={() => setMode('signin')} />}
 
           {mode === 'signin' && (
             <section className="auth__demo" aria-labelledby="demo-title">
               <div className="auth__demo-head">
-                <h2 id="demo-title" className="section-title">Perfis de laboratório</h2>
-                <p className="small">Entram direto, sem senha. Cada perfil vê o que o papel permite.</p>
+                <h2 id="demo-title" className="section-title">Entrar como, no laboratório</h2>
+                <p className="small">Só para testar. Quem pode entrar e o que cada pessoa vê é definido pelo proprietário em Usuários e acessos.</p>
               </div>
               <ul>
-                {DEMO_USERS.map((u) => (
+                {active.map((u) => (
                   <li key={u.id}>
-                    <button type="button" className="auth__profile" onClick={() => { signInAs(u.id); enter(u); }}>
+                    <button type="button" className="auth__profile" onClick={() => { const s = signInAs(u.id); if (s) enter(s); }}>
                       <span className="auth__initials" aria-hidden="true">{u.name.split(' ').map((p) => p[0]).join('')}</span>
                       <span className="auth__who">
                         <strong>{u.name}</strong>
-                        <span>{ROLE_LABEL[u.role]}{u.unitIds ? ' · Unidade Norte' : ''}</span>
+                        <span>{ROLE_LABEL[u.role]}{u.unitIds ? ` · ${u.unitIds.length} unidade${u.unitIds.length > 1 ? 's' : ''}` : ''}</span>
                       </span>
                       <ArrowRight size={16} aria-hidden="true" className="auth__go" />
                     </button>
@@ -63,7 +61,7 @@ export function LoginPage() {
 
 function SignInForm({ onSignIn, onDone, onForgot }: {
   onSignIn: ReturnType<typeof useAuth>['signIn'];
-  onDone: (email: string) => void;
+  onDone: (user: User) => void;
   onForgot: () => void;
 }) {
   const id = useId();
@@ -89,7 +87,7 @@ function SignInForm({ onSignIn, onDone, onForgot }: {
     setBusy(true);
     const res = await onSignIn(email, password);
     setBusy(false);
-    if (res.ok) return onDone(email);
+    if (res.ok) return onDone(res.user);
     setError(res.error);
     setPassword('');
     passRef.current?.focus();

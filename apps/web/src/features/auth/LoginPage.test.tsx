@@ -7,7 +7,7 @@ import { LoginPage } from './LoginPage';
 afterEach(cleanup);
 const setup = () =>
   render(
-    <AuthProvider initialUser={null}>
+    <AuthProvider initialUserId={null}>
       <MemoryRouter initialEntries={['/entrar']}>
         <Routes>
           <Route path="/entrar" element={<LoginPage />} />

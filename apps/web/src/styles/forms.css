@@ -166,3 +166,33 @@
 }
 .table-wrap + .footnote { margin-top: 10px; }
 @media (max-width: 600px) { .labbar { height: auto; padding: 6px 16px; line-height: 16px; align-items: flex-start; } .labbar__sep { display: none; } .labbar strong { white-space: nowrap; } }
+
+/* ——— Usuários e acessos ——— */
+.block { display: block; }
+.roles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+.role { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 2px; align-items: start; align-content: start; padding: 11px 12px; border: 1px solid var(--rule-strong); border-radius: var(--r-md); background: var(--sheet); cursor: pointer; }
+.role input { grid-row: span 2; margin: 3px 0 0; accent-color: var(--brand); }
+.role__name { font: 500 14px/20px var(--font-sans); }
+.role__hint { font: 400 12.5px/17px var(--font-sans); color: var(--ink-3); }
+.role:has(input:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.role:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+fieldset:disabled .role, fieldset:disabled .check { cursor: default; opacity: .75; }
+.check { display: inline-flex; align-items: center; gap: 8px; font: 400 14px/20px var(--font-sans); cursor: pointer; }
+.check input { accent-color: var(--brand); margin: 0; width: 16px; height: 16px; }
+.check--strong { font-weight: 500; }
+.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; padding: 10px 0 0 24px; }
+.matrix { width: 100%; border-collapse: collapse; margin-top: 4px; }
+.matrix th { text-align: left; font: 500 14px/20px var(--font-sans); padding: 9px 12px 9px 0; border-bottom: 1px solid var(--rule); }
+.matrix td { text-align: right; padding: 7px 0; border-bottom: 1px solid var(--rule); }
+.matrix tr:last-child th, .matrix tr:last-child td { border-bottom: 0; }
+.seg--sm button { height: 28px; padding: 0 10px; font-size: 12.5px; }
+.seg button[aria-checked="true"] { background: var(--ink); color: var(--ink-inverse); }
+.seg button:disabled { cursor: default; }
+.seg button:disabled:not([aria-checked="true"]) { color: var(--ink-3); }
+.modstrip { display: inline-flex; align-items: center; gap: 10px; }
+.modstrip__marks { display: inline-flex; gap: 3px; }
+.modstrip__marks i { width: 8px; height: 8px; border-radius: 2px; }
+.modstrip__marks .is-editar { background: var(--ink-2); }
+.modstrip__marks .is-ver { box-shadow: inset 0 0 0 1.5px var(--ink-2); }
+.modstrip__marks .is-nenhum { box-shadow: inset 0 0 0 1px var(--rule-strong); }
+@media (max-width: 900px) { .roles, .checks { grid-template-columns: 1fr; } }
