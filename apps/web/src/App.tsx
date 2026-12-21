@@ -3,6 +3,7 @@ import { LabBar } from './components/LabBar';
 import { Sidebar } from './components/Sidebar';
 import { LoginPage } from './features/auth/LoginPage';
 import { CamerasPage } from './features/cameras/CamerasPage';
+import { DetectionsPage } from './features/detections/DetectionsPage';
 import { RoundsPage } from './features/rounds/RoundsPage';
 import { UsersPage } from './features/users/UsersPage';
 import { RegistryPage } from './features/registry/RegistryPage';
@@ -65,7 +66,7 @@ export default function App() {
             <Route path="unidades" element={<Guard mod="cadastro"><RegistryPage /></Guard>} />
             <Route path="unidades/:id" element={<Guard mod="cadastro"><UnitDetailPage /></Guard>} />
             <Route path="cameras" element={<Guard mod="cameras"><CamerasPage /></Guard>} />
-            <Route path="deteccoes" element={<Guard mod="deteccoes"><PlannedPage title="Detecções" items={['Lista de detecções com modelo, versão, score e estado', 'Políticas versionadas com teste sintético e aprovação', 'Catálogo de modelos com rollback']} /></Guard>} />
+            <Route path="deteccoes" element={<Guard mod="deteccoes"><DetectionsPage /></Guard>} />
             <Route path="usuarios" element={<Guard mod="usuarios"><UsersPage /></Guard>} />
             <Route path="sem-acesso" element={<NoAccess />} />
             <Route path="*" element={<PlannedPage title="Página não encontrada" items={['Use a navegação ao lado para voltar.']} />} />
