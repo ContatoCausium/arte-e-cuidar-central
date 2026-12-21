@@ -8,7 +8,7 @@ import type { ActionKind, Incident, Severity as Sev } from '../../domain/types';
 import { fmtClock, fmtScore, fmtTime, fmtWait } from '../../lib/format';
 import { useSettings } from '../../state/settings';
 import { useIncidents } from '../../state/incidents';
-import { EvidenceIllustration } from './EvidenceIllustration';
+import { CameraView, type SceneEvent } from '../../components/CameraView';
 import { useCentralShortcuts } from './useCentralShortcuts';
 
 type Scope = 'open' | 'mine' | 'all';
@@ -275,9 +275,11 @@ function Case({ inc, now, me, onRun, noteRef }: {
       </p>
 
       <figure className="case__media">
-        <EvidenceIllustration technical={technical} kind={inc.type} />
+        {technical
+          ? <CameraView code={room.cameraCode} kind={room.kind} state="frozen" at={inc.detectedAt} size="lg" label={room.name} note={inc.type === 'camera_offline' ? 'Câmera sem imagem desde este quadro' : 'Imagem intermitente: quadros chegando com falha'} />
+          : <CameraView code={room.cameraCode} kind={room.kind} at={inc.detectedAt} event={inc.type as SceneEvent} score={inc.score ?? undefined} size="lg" label={room.name} />}
         <figcaption>
-          <span>Ilustração de demonstração, não é imagem de câmera</span>
+          <span>Quadro do momento da detecção. Imagem simulada, sem pessoas reais</span>
           <span className="id">{room.cameraCode} · {fmtClock(inc.detectedAt)}</span>
         </figcaption>
       </figure>

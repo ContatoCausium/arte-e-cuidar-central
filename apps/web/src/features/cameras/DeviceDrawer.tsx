@@ -9,6 +9,7 @@ import { useUser } from '../../state/auth';
 import { useDevices } from '../../state/devices';
 import { useIncidents } from '../../state/incidents';
 import { useRegistry } from '../../state/registry';
+import { DeviceFeed } from './DeviceFeed';
 import { HealthState, HourStrip } from './health';
 
 const HOUR = 3_600_000;
@@ -52,6 +53,8 @@ export function DeviceDrawer({ device: d, onClose, onSaved }: { device: Device; 
         <HealthState d={d} now={now} />
         {maintOn && <span className="maint"><Wrench size={13} aria-hidden="true" />Manutenção até {fmtTime(d.maintenance!.until)} · {d.maintenance!.owner}</span>}
       </div>
+
+      {d.kind === 'CAMERA' && <DeviceFeed d={d} now={now} size="lg" label={`${env?.name ?? ''} · ${unit?.name ?? ''}`} />}
 
       {d.kind === 'CAMERA' && (d.health === 'offline' || d.health === 'unknown') && (
         <div className="callout callout--warn">

@@ -1,9 +1,11 @@
 import { ArrowSquareOut, Check, Minus, X } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
+import { CameraView, type SceneKind } from '../../components/CameraView';
 import { Drawer } from '../../components/Drawer';
+import { roomById } from '../../domain/seed';
 import { State } from '../../components/Badges';
 import { DET_STATE_HINT, DET_STATE_LABEL, DET_TYPE_LABEL, HUMAN_LABEL, type Detection, type Model, type Policy } from '../../domain/detections';
-import { fmtAgo, fmtDateTime } from '../../lib/format';
+import { fmtAgo } from '../../lib/format';
 import { Score } from './DetectionsPage';
 import { STATE_TONE } from './tone';
 
@@ -34,6 +36,7 @@ const WORD = { pass: 'passou', stop: 'parou aqui', skip: 'pendente' };
 
 export function DetectionDrawer({ d, model, policy, env, unit, now, onClose }: { d: Detection; model?: Model; policy?: Policy; env: string; unit: string; now: number; onClose: () => void }) {
   const v = policy?.versions.find((x) => x.version === d.policyVersion);
+  const sceneKind = (roomById(d.envId)?.kind ?? 'outro') as SceneKind;
   return (
     <Drawer title={d.id} kicker={`${DET_TYPE_LABEL[d.type]} · ${env}, ${unit}`} onClose={onClose}>
       <div className="dev-head">
@@ -42,12 +45,10 @@ export function DetectionDrawer({ d, model, policy, env, unit, now, onClose }: {
       </div>
 
       <figure className="frame">
-        <div className="frame__img" role="img" aria-label={d.bbox ? 'Quadro sintético com a região apontada pelo modelo' : 'Sem região: envio rejeitado'}>
-          <span className="frame__grid" aria-hidden="true" />
-          {d.bbox && <span className="frame__box" style={{ left: `${d.bbox[0] * 100}%`, top: `${d.bbox[1] * 100}%`, width: `${d.bbox[2] * 100}%`, height: `${d.bbox[3] * 100}%` }}><span>{d.score.toLocaleString('pt-BR')}</span></span>}
-          <span className="frame__stamp num">{d.camera} · {fmtDateTime(d.at)}</span>
-        </div>
-        <figcaption className="small">Quadro de laboratório sem pessoas reais. Em produção, a imagem só aparece para quem atende o alerta, pelo tempo da retenção.</figcaption>
+        {d.state === 'REJECTED'
+          ? <CameraView code={d.camera} kind="outro" state="nosignal" at={d.at} note="Envio rejeitado: nenhum quadro guardado" />
+          : <CameraView code={d.camera} kind={sceneKind} at={d.at} event={d.type} score={d.score} label={env} />}
+        <figcaption className="small">Imagem simulada, sem pessoas reais. Em produção, a imagem só aparece para quem atende o alerta, pelo tempo da retenção.</figcaption>
       </figure>
 
       <dl className="facts facts--3">

@@ -10,6 +10,7 @@ import { useRegistry } from '../../state/registry';
 import { useToast } from '../registry/useToast';
 import { DeviceDrawer } from './DeviceDrawer';
 import { DeviceForm } from './DeviceForm';
+import { DeviceFeed } from './DeviceFeed';
 import { HealthState, HourStrip } from './health';
 
 type Filter = 'all' | Health | 'maintenance';
@@ -25,6 +26,7 @@ export function CamerasPage() {
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [view, setView] = useState<'mosaic' | 'list'>('mosaic');
 
   const visible = devices.filter((d) => canSeeUnit(user, d.unitId) && (unit === 'all' || d.unitId === unit));
   const cams = visible.filter((d) => d.kind === 'CAMERA');
@@ -80,8 +82,32 @@ export function CamerasPage() {
           </p>
           <p className="small">Últimas 24 h: <span className="legend-inline"><i className="is-online" />com imagem <i className="is-unstable" />instável <i className="is-offline" />sem imagem <i className="is-none" />sem dado</span></p>
         </div>
+        {kind === 'cameras' && (
+          <div className="toolbar toolbar--sub">
+            <div className="seg seg--sm" role="group" aria-label="Exibição">
+              <button type="button" aria-pressed={view === 'mosaic'} onClick={() => setView('mosaic')}>Mosaico</button>
+              <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>Lista</button>
+            </div>
+            <p className="small">Imagens simuladas. Nenhuma câmera real conectada.</p>
+          </div>
+        )}
         {rows.length === 0 ? (
           <div className="empty"><p className="section-title">Nada neste filtro</p></div>
+        ) : kind === 'cameras' && view === 'mosaic' ? (
+          <div className="mosaic">
+            {rows.map((d) => (
+              <button key={d.id} type="button" className="tile" onClick={() => setOpen(d.id)} aria-label={`${d.code}, ${env(d.envId)?.name}, ${HEALTH_LABEL[d.health]}`}>
+                <DeviceFeed d={d} now={now} size="sm" />
+                <span className="tile__meta">
+                  <span><span className="tile__name">{env(d.envId)?.name}</span><span className="small block">{unitName(d.unitId)} · <span className="id">{d.code}</span></span></span>
+                  <span className="tile__state">
+                    <HealthState d={d} now={now} />
+                    {d.maintenance && d.maintenance.until > now && <span className="maint"><Wrench size={13} aria-hidden="true" />Manutenção</span>}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
         ) : (
           <div className="table-wrap">
             <table className="table table--rows">
