@@ -1,4 +1,4 @@
-import { ArrowsClockwise, Bell, BellSlash, CloudSlash, Keyboard, Phone, ShieldCheck, UserSwitch } from '@phosphor-icons/react';
+import { ArrowsClockwise, Television, Bell, BellSlash, CloudSlash, Keyboard, Phone, ShieldCheck, UserSwitch } from '@phosphor-icons/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Severity } from '../../components/Badges';
 import { EVENT_HINT, EVENT_LABEL, SEVERITY_LABEL, SEVERITY_RANK, STATUS_LABEL, TECHNICAL_EVENTS } from '../../domain/catalog';
@@ -12,6 +12,7 @@ import { CameraView, type SceneEvent } from '../../components/CameraView';
 import { useCentralShortcuts } from './useCentralShortcuts';
 import { CallDialog, HandoverDialog, ReassignDialog } from './CentralDialogs';
 import { useUser } from '../../state/auth';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 type Scope = 'open' | 'mine' | 'all';
 
@@ -48,7 +49,9 @@ export function CentralPage() {
   const [sev, setSev] = useState<Sev | 'all'>('all');
   const [unit, setUnit] = useState('all');
   const [query, setQuery] = useState('');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [selectedId, setSelectedId] = useState<string | null>(() => (location.state as { open?: string } | null)?.open ?? null);
   const [sound, setSound] = useState(true);
   const [confirm, setConfirm] = useState<ActionKind | null>(null);
   const [help, setHelp] = useState(false);
@@ -154,6 +157,7 @@ export function CentralPage() {
             <span className="btn__label">{sound ? 'Som ligado' : 'Som desligado'}</span>
           </button>
           <button className="btn btn--quiet" onClick={() => setHanding(true)} title="Passar turno"><UserSwitch size={18} aria-hidden="true" /><span className="btn__label">Passar turno</span></button>
+          <button className="btn btn--quiet" onClick={() => navigate('/tv')} title="Modo TV"><Television size={18} aria-hidden="true" /><span className="btn__label">Modo TV</span></button>
           <button className="btn btn--quiet" onClick={() => setHelp(true)} aria-label="Atalhos de teclado" title="Atalhos (?)">
             <Keyboard size={18} aria-hidden="true" />
           </button>

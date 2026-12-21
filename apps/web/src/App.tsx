@@ -6,6 +6,7 @@ import { CamerasPage } from './features/cameras/CamerasPage';
 import { AccountPage } from './features/account/AccountPage';
 import { AuditPage } from './features/audit/AuditPage';
 import { SettingsPage } from './features/settings/SettingsPage';
+import { TvPage } from './features/tv/TvPage';
 import { DesignSystemPage } from './features/design/DesignSystemPage';
 import { DetectionsPage } from './features/detections/DetectionsPage';
 import { RoundsPage } from './features/rounds/RoundsPage';
@@ -32,6 +33,14 @@ function Guard({ mod, children }: { mod: Module; children: React.ReactNode }) {
 
 function NoAccess() {
   return <PlannedPage title="Sem acesso" items={['Seu usuário ainda não tem nenhum módulo liberado.', 'Peça ao proprietário da rede para ajustar o seu acesso.']} />;
+}
+
+/** Telas de parede: sem menu lateral, mas com login e o aviso de laboratório. */
+function Bare() {
+  const { user } = useAuth();
+  const location = useLocation();
+  if (!user) return <Navigate to="/entrar" replace state={{ from: location.pathname + location.search }} />;
+  return <div className="app"><LabBar /><Outlet /></div>;
 }
 
 function Shell() {
@@ -65,6 +74,9 @@ export default function App() {
       <Router>
         <Routes>
           <Route path="entrar" element={<LoginPage />} />
+          <Route element={<Bare />}>
+            <Route path="tv" element={<Guard mod="central"><TvPage /></Guard>} />
+          </Route>
           <Route element={<Shell />}>
             <Route index element={<Guard mod="rede"><DashboardPage /></Guard>} />
             <Route path="central" element={<Guard mod="central"><CentralPage /></Guard>} />
