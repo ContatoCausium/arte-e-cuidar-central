@@ -10,7 +10,9 @@ export type IncidentStatus =
 
 export type ActionKind = 'assign' | 'confirm' | 'false_alarm' | 'escalate' | 'resolve' | 'note';
 
-export type EventType = 'fall' | 'bed_exit' | 'no_motion' | 'camera_unstable' | 'camera_offline';
+export type EventType =
+  | 'fall' | 'person_on_floor' | 'bed_stand' | 'bed_exit' | 'no_motion'
+  | 'camera_unstable' | 'camera_offline' | 'low_quality' | 'gateway_offline' | 'service_degraded';
 
 export interface Unit {
   id: string;

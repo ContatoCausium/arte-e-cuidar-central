@@ -7,7 +7,8 @@ import { useEffect, useId, useState } from 'react';
  */
 export type SceneKind = 'quarto' | 'corredor' | 'convivencia' | 'outro' | 'banheiro';
 export type FeedState = 'live' | 'frozen' | 'nosignal';
-export type SceneEvent = 'fall' | 'bed_exit' | 'no_motion' | null;
+export type SceneEvent = 'fall' | 'person_on_floor' | 'bed_stand' | 'bed_exit' | 'no_motion' | null;
+const EVENT_ARIA: Record<Exclude<SceneEvent, null>, string> = { fall: 'pessoa caída no chão', person_on_floor: 'pessoa sentada no chão', bed_stand: 'pessoa em pé sobre a cama', bed_exit: 'pessoa saindo do leito', no_motion: 'pessoa parada' };
 
 const W = 640;
 const H = 360;
@@ -61,7 +62,7 @@ export function CameraView({ code, kind, state = 'live', at, event = null, score
   const sleeping = night && kind === 'quarto' && !event;
   const aria = kind === 'banheiro'
     ? 'Banheiro: sem câmera por privacidade'
-    : `Imagem simulada da câmera ${code}${state === 'frozen' ? ', último quadro antes de perder a imagem' : state === 'nosignal' ? ', sem sinal' : ''}${event ? `, ${event === 'fall' ? 'pessoa no chão' : event === 'bed_exit' ? 'pessoa saindo do leito' : 'pessoa parada'}` : ''}`;
+    : `Imagem simulada da câmera ${code}${state === 'frozen' ? ', último quadro antes de perder a imagem' : state === 'nosignal' ? ', sem sinal' : ''}${event ? `, ${EVENT_ARIA[event]}` : ''}`;
 
   if (kind === 'banheiro') {
     return (
@@ -286,6 +287,8 @@ function Corridor({ night }: { night: boolean }) {
 function spot(event: Exclude<SceneEvent, null>, kind: SceneKind) {
   if (kind === 'corredor') return event === 'fall' ? { x: 250, y: 280, w: 150, h: 46 } : { x: 300, y: 190, w: 44, h: 110 };
   if (event === 'fall') return { x: 250, y: 286, w: 160, h: 46 };
+  if (event === 'person_on_floor') return { x: 300, y: 262, w: 70, h: 64 };
+  if (event === 'bed_stand') return { x: 336, y: 108, w: 44, h: 112 };
   if (event === 'bed_exit') return { x: 380, y: 196, w: 58, h: 96 };
   return kind === 'convivencia' ? { x: 96, y: 196, w: 50, h: 86 } : { x: 430, y: 206, w: 46, h: 104 };
 }
@@ -301,6 +304,28 @@ function Figure({ event, kind }: { event: Exclude<SceneEvent, null>; kind: Scene
         <rect x={s.x + 8} y={s.y + 14} width={s.w - 42} height="24" rx="12" fill={fill} />
         <circle cx={s.x + s.w - 20} cy={s.y + 24} r="14" fill={fill} />
         <rect x={s.x + 40} y={s.y + 32} width="46" height="10" rx="5" fill={fill} transform={`rotate(18 ${s.x + 40} ${s.y + 32})`} />
+      </g>
+    );
+  }
+  if (event === 'person_on_floor') {
+    // sentada no chão, encostada, pernas estendidas
+    return (
+      <g className="cam__fig">
+        <ellipse cx={s.x + 38} cy={s.y + s.h - 2} rx="44" ry="7" fill="#000" opacity=".18" />
+        <circle cx={s.x + 16} cy={s.y + 12} r="12" fill={fill} />
+        <rect x={s.x + 2} y={s.y + 24} width="28" height="34" rx="12" fill={fill} />
+        <rect x={s.x + 20} y={s.y + 48} width={s.w - 18} height="12" rx="6" fill={fill} />
+      </g>
+    );
+  }
+  if (event === 'bed_stand') {
+    // em pé sobre o colchão
+    return (
+      <g className="cam__fig">
+        <circle cx={s.x + s.w / 2} cy={s.y + 12} r="11" fill={fill} />
+        <rect x={s.x + s.w / 2 - 15} y={s.y + 25} width="30" height="48" rx="13" fill={fill} />
+        <rect x={s.x + s.w / 2 - 13} y={s.y + 66} width="11" height={s.h - 66} rx="5" fill={fill} />
+        <rect x={s.x + s.w / 2 + 2} y={s.y + 66} width="11" height={s.h - 66} rx="5" fill={fill} />
       </g>
     );
   }

@@ -1,10 +1,10 @@
 import { Bell, BellSlash, Keyboard, Phone, ShieldCheck } from '@phosphor-icons/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Severity } from '../../components/Badges';
-import { EVENT_LABEL, SEVERITY_LABEL, SEVERITY_RANK, STATUS_LABEL, TECHNICAL_EVENTS } from '../../domain/catalog';
+import { EVENT_HINT, EVENT_LABEL, SEVERITY_LABEL, SEVERITY_RANK, STATUS_LABEL, TECHNICAL_EVENTS } from '../../domain/catalog';
 import { ACTION_LABEL, ACTION_ORDER, IRREVERSIBLE, canApply, isFinal } from '../../domain/incidentMachine';
 import { UNITS, roomById, unitById } from '../../domain/seed';
-import type { ActionKind, Incident, Severity as Sev } from '../../domain/types';
+import type { ActionKind, EventType, Incident, Severity as Sev } from '../../domain/types';
 import { fmtClock, fmtScore, fmtTime, fmtWait } from '../../lib/format';
 import { useSettings } from '../../state/settings';
 import { useIncidents } from '../../state/incidents';
@@ -14,6 +14,14 @@ import { useCentralShortcuts } from './useCentralShortcuts';
 type Scope = 'open' | 'mine' | 'all';
 
 /** Próximo passo e alternativas para cada estado: só mostra o que faz sentido agora. */
+const TECH_NOTE: Partial<Record<Incident['type'], string>> = {
+  camera_offline: 'Câmera sem imagem desde este quadro',
+  camera_unstable: 'Imagem intermitente: quadros chegando com falha',
+  low_quality: 'Imagem escura ou obstruída',
+  gateway_offline: 'Gateway da unidade sem contato: cobertura desconhecida',
+  service_degraded: 'Recebimento de eventos atrasado',
+};
+
 function nextSteps(inc: Incident, me: string): { primary?: ActionKind; secondary: ActionKind[] } {
   if (isFinal(inc.status)) return { secondary: [] };
   if (inc.status === 'open') return { primary: 'assign', secondary: [] };
@@ -25,6 +33,7 @@ function nextSteps(inc: Incident, me: string): { primary?: ActionKind; secondary
 
 export function CentralPage() {
   const SLA = useSettings().settings.slaSeconds;
+  const [simType, setSimType] = useState<EventType>('fall');
   const { incidents, now, operator, lastSync, simulationOn, setSimulationOn, act, markSeen, injectEvent } = useIncidents();
   const [scope, setScope] = useState<Scope>('open');
   const [sev, setSev] = useState<Sev | 'all'>('all');
@@ -199,7 +208,11 @@ export function CentralPage() {
               Simulador {simulationOn ? 'ligado: um evento sintético a cada 40–75 s.' : 'pausado.'}
             </p>
             <div className="context__lab-row">
-              <button className="link" onClick={() => injectEvent()}>Gerar possível queda</button>
+              <label className="sr-only" htmlFor="sim-type">Tipo de evento simulado</label>
+              <select id="sim-type" className="input input--sm" value={simType} onChange={(e) => setSimType(e.target.value as EventType)}>
+                {(Object.keys(EVENT_LABEL) as EventType[]).map((t) => <option key={t} value={t}>{EVENT_LABEL[t]}</option>)}
+              </select>
+              <button className="link" onClick={() => injectEvent(simType)}>Gerar</button>
               <button className="link" onClick={() => setSimulationOn(!simulationOn)}>{simulationOn ? 'Pausar' : 'Retomar'}</button>
             </div>
           </div>
@@ -270,13 +283,14 @@ function Case({ inc, now, me, onRun, noteRef }: {
         <span className="id case__id">{inc.id}</span>
       </div>
       <h2 className="case__title">{EVENT_LABEL[inc.type]}</h2>
+      <p className="case__hint">{EVENT_HINT[inc.type]}</p>
       <p className="case__where">
         {room.name}, {unitById(inc.unitId).name} — detectado às {fmtTime(inc.detectedAt)}, há {fmtWait((now - inc.detectedAt) / 1000)}
       </p>
 
       <figure className="case__media">
         {technical
-          ? <CameraView code={room.cameraCode} kind={room.kind} state="frozen" at={inc.detectedAt} size="lg" label={room.name} note={inc.type === 'camera_offline' ? 'Câmera sem imagem desde este quadro' : 'Imagem intermitente: quadros chegando com falha'} />
+          ? <CameraView code={room.cameraCode} kind={room.kind} state={inc.type === 'gateway_offline' || inc.type === 'service_degraded' ? 'nosignal' : 'frozen'} at={inc.detectedAt} size="lg" label={room.name} note={TECH_NOTE[inc.type]} />
           : <CameraView code={room.cameraCode} kind={room.kind} at={inc.detectedAt} event={inc.type as SceneEvent} score={inc.score ?? undefined} size="lg" label={room.name} />}
         <figcaption>
           <span>Quadro do momento da detecção. Imagem simulada, sem pessoas reais</span>

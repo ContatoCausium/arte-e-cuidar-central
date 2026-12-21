@@ -14,7 +14,12 @@ export function rng(seed: number) {
   };
 }
 
-const WEIGHTED: EventType[] = ['fall', 'fall', 'bed_exit', 'bed_exit', 'bed_exit', 'no_motion', 'camera_unstable', 'camera_offline'];
+const WEIGHTED: EventType[] = ['fall', 'fall', 'person_on_floor', 'bed_stand', 'bed_exit', 'bed_exit', 'bed_exit', 'no_motion', 'camera_unstable', 'camera_offline', 'low_quality', 'gateway_offline'];
+
+const MODEL: Partial<Record<EventType, string>> = {
+  gateway_offline: 'Monitor do gateway (simulado)',
+  service_degraded: 'Monitor da plataforma (simulado)',
+};
 let counter = 400;
 
 export function nextIncidentId() {
@@ -25,7 +30,7 @@ export function nextIncidentId() {
 export function synthIncident(rand: () => number, at: number, type?: EventType): Incident {
   const t = type ?? WEIGHTED[Math.floor(rand() * WEIGHTED.length)];
   const technical = TECHNICAL_EVENTS.includes(t);
-  const candidates = ROOMS.filter((r) => (t === 'bed_exit' || t === 'fall' ? r.kind === 'quarto' : true));
+  const candidates = ROOMS.filter((r) => (['bed_exit', 'bed_stand', 'fall'].includes(t) ? r.kind === 'quarto' : true));
   const room = candidates[Math.floor(rand() * candidates.length)];
   const score = technical ? null : Math.round((0.62 + rand() * 0.33) * 100) / 100;
   return {
@@ -39,7 +44,7 @@ export function synthIncident(rand: () => number, at: number, type?: EventType):
     assignee: null,
     seen: false,
     score,
-    model: technical ? 'Monitor de saúde da câmera (simulado)' : 'Modelo de visão — POC (simulado)',
+    model: MODEL[t] ?? (technical ? 'Monitor de saúde da câmera (simulado)' : 'Modelo de visão — POC (simulado)'),
     simulated: true,
     version: 1,
     timeline: [
