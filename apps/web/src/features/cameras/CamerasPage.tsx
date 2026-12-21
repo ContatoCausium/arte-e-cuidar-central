@@ -2,6 +2,7 @@ import { DownloadSimple, Plus, Wrench } from '../../components/icons';
 import { rtspPath } from '../../domain/rtsp';
 import { downloadText } from '../../lib/download';
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { canEdit, canSeeUnit } from '../../domain/access';
 import { HEALTH_LABEL, KIND_LABEL, SOURCE_LABEL, type Health } from '../../domain/devices';
 import { fmtAgo, fmtTime } from '../../lib/format';
@@ -73,6 +74,7 @@ export function CamerasPage() {
             <option value="all">Todas as unidades</option>
             {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
+          <Link to="/teste-imagem" className="btn btn--quiet">Testar imagem</Link>
           {canEdit(user, 'cameras') && <button className="btn btn--secondary" onClick={exportEdge}><DownloadSimple size={16} aria-hidden="true" />Configuração do edge</button>}
           {canEdit(user, 'cameras') && <button className="btn btn--primary" onClick={() => setCreating(true)}><Plus size={16} weight="bold" aria-hidden="true" />Nova câmera</button>}
         </div>

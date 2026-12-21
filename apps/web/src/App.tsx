@@ -9,6 +9,7 @@ import { SettingsPage } from './features/settings/SettingsPage';
 import { TvPage } from './features/tv/TvPage';
 import { MonthlyReportPage } from './features/reports/MonthlyReportPage';
 import { TrainingPage } from './features/training/TrainingPage';
+import { PhotoTestPage } from './features/phototest/PhotoTestPage';
 import { DesignSystemPage } from './features/design/DesignSystemPage';
 import { DetectionsPage } from './features/detections/DetectionsPage';
 import { RoundsPage } from './features/rounds/RoundsPage';
@@ -88,6 +89,7 @@ export default function App() {
             <Route path="unidades" element={<Guard mod="cadastro"><RegistryPage /></Guard>} />
             <Route path="unidades/:id" element={<Guard mod="cadastro"><UnitDetailPage /></Guard>} />
             <Route path="cameras" element={<Guard mod="cameras"><CamerasPage /></Guard>} />
+            <Route path="teste-imagem" element={<Guard mod="cameras"><PhotoTestPage /></Guard>} />
             <Route path="deteccoes" element={<Guard mod="deteccoes"><DetectionsPage /></Guard>} />
             <Route path="usuarios" element={<Guard mod="usuarios"><UsersPage /></Guard>} />
             <Route path="auditoria" element={<Guard mod="auditoria"><AuditPage /></Guard>} />

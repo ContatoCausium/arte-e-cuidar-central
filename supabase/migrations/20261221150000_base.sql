@@ -99,7 +99,7 @@ create table public.devices (
   unique (unit_id, code)
 );
 
-create function public.block_bathroom_camera() returns trigger language plpgsql as $$
+create function public.block_bathroom_camera() returns trigger language plpgsql set search_path = public as $$
 begin
   if new.environment_id is not null and exists (
     select 1 from public.environments e where e.id = new.environment_id and (e.kind = 'banheiro' or e.privacy = 'bloqueado')
@@ -289,8 +289,8 @@ language plpgsql security definer set search_path = public, extensions as $$
 declare tok text;
 begin
   if not public.can_edit_unit(p_unit, 'cameras') then raise exception 'Sem permissão.'; end if;
-  tok := 'aec_edge_' || encode(gen_random_bytes(24), 'hex');
-  insert into public.edge_agents (unit_id, name, token_hash) values (p_unit, p_name, encode(digest(tok, 'sha256'), 'hex'));
+  tok := 'aec_edge_' || encode(extensions.gen_random_bytes(24), 'hex');
+  insert into public.edge_agents (unit_id, name, token_hash) values (p_unit, p_name, encode(extensions.digest(tok, 'sha256'), 'hex'));
   insert into public.audit_log (organization_id, actor, actor_name, area, action, target)
   select public.unit_org(p_unit), auth.uid(), m.display_name, 'cameras', 'Agente do edge criado', p_name
     from public.memberships m where m.user_id = auth.uid() and m.organization_id = public.unit_org(p_unit);
