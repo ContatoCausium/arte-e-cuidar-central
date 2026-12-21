@@ -10,6 +10,7 @@ import { useUser } from '../../state/auth';
 import { useRegistry } from '../../state/registry';
 import { EnvForm, ResidentForm, UnitForm } from './forms';
 import { ResidentDrawer } from './ResidentDrawer';
+import { FloorPlan } from './FloorPlan';
 import { useToast } from './useToast';
 
 const PRIVACY_ICON: Record<PrivacyGate, React.ReactNode> = {
@@ -87,6 +88,11 @@ export function UnitDetailPage() {
         <div className="figure"><dt className="figure__label">Câmeras cadastradas</dt><dd className="figure__value">{envs.reduce((a, e) => a + e.cameras.length, 0)}</dd><dd className="figure__note">Cadastro não indica que estão online</dd></div>
       </dl>
 
+      <section aria-labelledby="plan-t">
+        <div className="block__head"><h2 id="plan-t" className="section-title">Planta e câmeras</h2></div>
+        <FloorPlan envs={envs} />
+      </section>
+
       <section aria-labelledby="env-t">
         <div className="block__head">
           <h2 id="env-t" className="section-title">Ambientes</h2>
@@ -123,7 +129,7 @@ export function UnitDetailPage() {
                         </span>
                       ) : <span className="muted">—</span>}
                     </td>
-                    <td>{e.cameras.length ? e.cameras.map((c) => <span key={c} className="id cam">{c}</span>) : <span className="muted">Nenhuma</span>}</td>
+                    <td>{e.cameras.length ? e.cameras.map((c) => <span key={c} className="id camcode">{c}</span>) : <span className="muted">Nenhuma</span>}</td>
                     <td><span className={`gate gate--${e.privacy}`}>{PRIVACY_ICON[e.privacy]}{PRIVACY_LABEL[e.privacy]}</span></td>
                     {canEdit && (
                       <td className="r actions">

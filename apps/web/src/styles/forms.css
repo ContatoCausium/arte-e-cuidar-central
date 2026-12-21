@@ -95,7 +95,7 @@
 .rowlink { all: unset; cursor: pointer; font: 500 14px/20px var(--font-sans); color: var(--ink); }
 .rowlink:hover { text-decoration: underline; text-underline-offset: 3px; }
 .rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
-.cam { display: inline-block; margin-right: 8px; }
+.camcode { display: inline-block; margin-right: 8px; }
 .occ { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
 .occ__beds { display: inline-flex; gap: 3px; }
 .occ__beds i { width: 8px; height: 12px; border-radius: 2px; box-shadow: inset 0 0 0 1.25px var(--rule-strong); }
@@ -618,3 +618,38 @@ a.me__who:hover strong { text-decoration: underline; text-underline-offset: 3px;
 .tv-alert__actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
 @media (max-width: 900px) { .tv-alert__body { grid-template-columns: 1fr; padding: 18px; } .tv__right { margin-left: 0; flex-wrap: wrap; } }
 .tv-alert__lab { margin-left: auto; font-size: 13px; font-weight: 500; opacity: .9; }
+/* planta da unidade */
+.plan { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+.plan__stage { display: grid; gap: 10px; }
+.plan__svg { width: 100%; height: auto; background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r-md); }
+.plan__corridor { fill: #ebe8e1; stroke: var(--rule-strong); }
+.plan__corridor.is-sel { fill: var(--brand-wash); stroke: var(--brand); stroke-width: 2; }
+.plan__room { fill: var(--sheet); stroke: var(--ink-3); stroke-width: 1.5; }
+.plan__room.is-sel { fill: var(--brand-wash); stroke: var(--brand); stroke-width: 2.5; }
+.plan__room--critical { stroke: var(--critical); stroke-width: 3; }
+.plan__room--high { stroke: var(--high); stroke-width: 3; }
+.plan__room--medium { stroke: var(--medium); stroke-width: 2.5; }
+.plan__hatch { stroke: var(--rule-strong); stroke-width: 3; }
+.plan__door { stroke: var(--sheet); stroke-width: 4; }
+.plan__fov { fill: var(--brand); opacity: .09; pointer-events: none; }
+.plan__cam { stroke: var(--sheet); stroke-width: 2; }
+.plan__cam--online { fill: var(--ok); }
+.plan__cam--unstable { fill: var(--medium); }
+.plan__cam--offline rect { fill: var(--critical); }
+.plan__x { stroke: #fff; stroke-width: 2; fill: none; }
+.plan__cam--unknown { fill: var(--sheet); stroke: var(--ink-3); stroke-width: 2; }
+.plan__label { font: 500 15px var(--font-sans); fill: var(--ink); pointer-events: none; }
+.plan__label--muted { fill: var(--ink-3); font-weight: 400; }
+.plan__sub { font: 12px var(--font-sans); fill: var(--ink-3); pointer-events: none; }
+.plan__sev { font: 600 12.5px var(--font-sans); pointer-events: none; }
+.plan__sev--critical { fill: var(--critical); } .plan__sev--high { fill: var(--high); } .plan__sev--medium { fill: var(--medium); } .plan__sev--low { fill: var(--low); }
+.plan__hit { cursor: pointer; outline: none; }
+.plan__hit:focus-visible .plan__room, .plan__hit:focus-visible rect { stroke: var(--focus); stroke-width: 3; }
+.plan__legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; color: var(--ink-2); }
+.plan__legend li { display: inline-flex; gap: 6px; align-items: center; }
+.plan__side { display: grid; gap: 12px; padding: 16px; background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r-md); }
+.plan__feed { display: grid; gap: 6px; }
+.plan__feedmeta { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.plan__note { display: flex; gap: 8px; align-items: flex-start; margin: 0; }
+.plan__inc { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin: 0; }
+@media (max-width: 1100px) { .plan { grid-template-columns: 1fr; } }
